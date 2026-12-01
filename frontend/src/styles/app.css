@@ -1132,6 +1132,28 @@ html[data-theme="dark"] #root .ranking-current-position {
 }
 html[data-theme="dark"] #root .ranking-current-position strong { color:#fff !important; }
 
+.advisor-status-card__header {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px 10px;
+    margin-bottom:16px;
+}
+.advisor-status-card__identity { display:flex; flex:1 1 170px; min-width:0; align-items:center; gap:10px; }
+.advisor-status-card__identity-copy { min-width:0; flex:1; }
+.advisor-status-card__name {
+    margin:0;
+    color:#245b3a;
+    font-size:clamp(15px,1.5vw,17px);
+    line-height:1.2;
+    white-space:normal;
+    overflow-wrap:break-word;
+    word-break:normal;
+    hyphens:none;
+}
+.advisor-status-card__role { display:block; margin-top:3px; color:#789184; font-size:12px; }
+.advisor-status-card__badge { margin-left:auto; max-width:100%; }
+
 /* Tarjetas administrativas de asesor: no dejar degradados claros detrás del texto claro */
 html[data-theme="dark"] #root .advisor-status-card {
     border-color:#383838 !important;

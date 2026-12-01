@@ -1047,9 +1047,39 @@ html[data-theme="dark"] #root .recognition-fab:hover:not(:disabled) .recognition
     .recognition-fab { transition:none; }
 }
 
-.previous-fortnight-notice { display:flex; align-items:center; gap:12px; }
-.previous-fortnight-notice__content { min-width:0; }
+.previous-fortnight-notice {
+    position:sticky;
+    top:0;
+    z-index:30;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin:0 0 16px;
+    padding:10px 16px;
+    border:1px solid #e5c45c;
+    border-radius:12px;
+    background:linear-gradient(90deg,#fff8d9,#fffdf2);
+    color:#5c4300;
+    box-shadow:0 5px 16px rgba(184,148,31,.12);
+}
+.previous-fortnight-notice__content { min-width:0; flex:1; }
 .previous-fortnight-notice__content strong { display:block; }
+.previous-fortnight-notice__message { display:block; margin-top:3px; color:#5c4300; font-size:12px; }
+.previous-fortnight-notice__details { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:8px; }
+.previous-fortnight-notice__metric {
+    display:inline-flex;
+    align-items:center;
+    min-height:24px;
+    padding:4px 8px;
+    border:1px solid #e3d59f;
+    border-radius:999px;
+    background:#fff;
+    color:#333;
+    font-size:11px;
+    font-weight:700;
+    line-height:1.2;
+}
+.previous-fortnight-notice__criteria { display:block; margin-top:5px; color:#795b0b; font-size:10px; line-height:1.2; }
 .previous-fortnight-notice__avatar {
     display:grid;
     flex:0 0 48px;
@@ -1075,6 +1105,12 @@ html[data-theme="dark"] #root .previous-fortnight-notice {
 }
 html[data-theme="dark"] #root .previous-fortnight-notice strong { color:#f2d36b !important; }
 html[data-theme="dark"] #root .previous-fortnight-notice span { color:#d0d0d0 !important; }
+html[data-theme="dark"] #root .previous-fortnight-notice__metric {
+    border-color:#393939 !important;
+    background:#070707 !important;
+    color:#f0f0f0 !important;
+}
+html[data-theme="dark"] #root .previous-fortnight-notice__criteria { color:#c0c0c0 !important; }
 html[data-theme="dark"] #root .previous-fortnight-notice__avatar {
     border-color:#927523 !important;
     background:#101010 !important;
@@ -1082,8 +1118,12 @@ html[data-theme="dark"] #root .previous-fortnight-notice__avatar {
 }
 
 @media (max-width:520px) {
-    .previous-fortnight-notice { gap:9px; padding:10px 12px !important; }
+    .previous-fortnight-notice { align-items:flex-start; gap:9px; padding:9px 10px !important; }
     .previous-fortnight-notice__avatar { flex-basis:40px; width:40px; height:40px; }
+    .previous-fortnight-notice__content strong { font-size:13px; }
+    .previous-fortnight-notice__details { gap:5px; margin-top:6px; }
+    .previous-fortnight-notice__metric { padding:4px 7px; font-size:10px; }
+    .previous-fortnight-notice__criteria { font-size:9px; }
 }
 
 html[data-theme="dark"] #root .mi-dia-status {

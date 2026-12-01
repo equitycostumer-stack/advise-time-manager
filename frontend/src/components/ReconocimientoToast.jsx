@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../services/api";
-import { obtenerEtiquetaMejorAsesor } from "../utils/periodosVentas";
+import { calcularPeriodoQuincenaAnterior, etiquetarPeriodoQuincenal, obtenerEtiquetaMejorAsesor } from "../utils/periodosVentas";
 
 function fechaBogota() {
   const partes = new Intl.DateTimeFormat("en-CA", {
@@ -13,25 +13,30 @@ function fechaBogota() {
 }
 
 function periodoAnterior() {
-  const hoy = fechaBogota();
-  let year = hoy.year;
-  let month = hoy.month;
-  let inicio;
-  let fin;
-
-  if (hoy.day <= 15) {
-    inicio = 16;
-    const ultimo = new Date(Date.UTC(year, month, 0)).getUTCDate();
-    fin = ultimo;
-  } else {
-    inicio = 1;
-    fin = 15;
-  }
-
+  const periodo = calcularPeriodoQuincenaAnterior(fechaBogota());
   return {
-    inicio: `${year}-${String(month).padStart(2, "0")}-${String(inicio).padStart(2, "0")}`,
-    fin: `${year}-${String(month).padStart(2, "0")}-${String(fin).padStart(2, "0")}`
+    inicio: periodo.desde,
+    fin: periodo.hasta,
+    periodoLabel: etiquetarPeriodoQuincenal(periodo)
   };
+}
+
+function formatearPeriodo(ganadora) {
+  const [year, month, diaInicio] = String(ganadora?.inicio || "").split("-").map(Number);
+  const diaFin = Number(String(ganadora?.fin || "").slice(-2));
+  if (![year, month, diaInicio, diaFin].every(Number.isInteger) || month < 1 || month > 12) {
+    return "Última quincena completa";
+  }
+  const mesAnio = new Intl.DateTimeFormat("es-CO", {
+    timeZone: "UTC",
+    month: "long",
+    year: "numeric"
+  }).format(new Date(Date.UTC(year, month - 1, 15, 12)));
+  return `Del ${diaInicio} al ${diaFin} de ${mesAnio}`;
+}
+
+function formatearMoneda(valor) {
+  return `$${Number(valor || 0).toLocaleString("es-CO", { maximumFractionDigits: 0 })}`;
 }
 
 export function FelicitacionToast({ nombre, mensaje, visible, onClose }) {
@@ -84,7 +89,7 @@ export default function ReconocimientoGlobal({ asesores = [] }) {
   if (!ganadora) return null;
 
   return (
-    <div className="previous-fortnight-notice" style={{ margin: "0 0 16px", padding: "12px 16px", borderRadius: 12, color: "#5c4300", background: "linear-gradient(90deg, #fff8d9, #fffdf2)", border: "1px solid #e5c45c", boxShadow: "0 5px 16px rgba(184,148,31,.12)" }}>
+    <div className="previous-fortnight-notice" aria-label={`Reconocimiento de la quincena anterior para ${ganadora.asesor_nombre}`}>
       <span className="previous-fortnight-notice__avatar" aria-hidden="true">
         {fotoGanadora ? <img src={fotoGanadora} alt="" /> : (
           <svg viewBox="0 0 24 24" focusable="false">
@@ -95,7 +100,14 @@ export default function ReconocimientoGlobal({ asesores = [] }) {
       </span>
       <div className="previous-fortnight-notice__content">
         <strong>🏆 {obtenerEtiquetaMejorAsesor(ganadora.genero)} de la quincena anterior: {ganadora.asesor_nombre}</strong>
-        <span style={{ display: "block", fontSize: 13, marginTop: 3 }}>Reconocemos su compromiso y sus resultados. ¡Sigamos creciendo como equipo!</span>
+        <span className="previous-fortnight-notice__message">Reconocemos su compromiso y sus resultados. ¡Sigamos creciendo como equipo!</span>
+        <div className="previous-fortnight-notice__details" aria-label="Resultados de la quincena anterior">
+          <span className="previous-fortnight-notice__metric">{ganadora.periodoLabel || formatearPeriodo(ganadora)}</span>
+          <span className="previous-fortnight-notice__metric">{Number(ganadora.cantidad_ventas || 0)} ventas</span>
+          <span className="previous-fortnight-notice__metric">Vendido: {formatearMoneda(ganadora.total_vendido)}</span>
+          <span className="previous-fortnight-notice__metric">Recaudo: {formatearMoneda(ganadora.total_recaudo)}</span>
+        </div>
+        <small className="previous-fortnight-notice__criteria">Criterio: más ventas; empate por recaudo y después total vendido.</small>
       </div>
     </div>
   );

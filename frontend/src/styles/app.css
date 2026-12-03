@@ -9,7 +9,19 @@ button:hover:not(:disabled) { transform:translateY(-1px); filter:brightness(1.03
 .app-shell { display:flex; align-items:stretch; min-height:100vh; background:var(--page); }
 .app-sidebar { position:sticky; top:0; width:272px; height:100vh; flex:0 0 272px; display:flex; flex-direction:column; background:linear-gradient(180deg,#092e5d 0%,#0a356a 62%,#082651 100%); color:#fff; z-index:10; box-shadow:4px 0 20px rgba(18,49,91,.13); }
 .sidebar-brand { min-height:112px; display:flex; align-items:center; justify-content:flex-start; gap:10px; padding:18px 22px; background:linear-gradient(145deg,#0b3c78,#092a55); border-bottom:1px solid rgba(255,255,255,.06); }
-.sidebar-logo { width:66px; max-width:66px; height:58px; object-fit:contain; display:block; filter:none; }
+.sidebar-logo { position:relative; flex:0 0 auto; width:66px; max-width:66px; height:58px; display:block; }
+.logo-score { position:relative; line-height:0; }
+.logo-score__image { position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:contain; }
+.logo-score__overlay { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; }
+.logo-score__glow, .logo-score__glint { fill:none; stroke-linecap:round; stroke-dashoffset:0; animation:logo-score-sweep 5.2s linear infinite; }
+.logo-score__glow { stroke:#fff1a8; stroke-width:9; stroke-dasharray:19 81; opacity:.62; filter:blur(1.4px); }
+.logo-score__glint { stroke:#fffdf0; stroke-width:2.8; stroke-dasharray:11 89; opacity:.95; filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px #ffd86a); }
+@keyframes logo-score-sweep { to { stroke-dashoffset:-100; } }
+@media (prefers-reduced-motion:reduce) {
+    .logo-score__glow, .logo-score__glint { animation:none; }
+    .logo-score__glow { stroke-dashoffset:-42; opacity:.2; }
+    .logo-score__glint { stroke-dashoffset:-42; opacity:.35; }
+}
 .sidebar-brand-copy { display:flex; flex-direction:column; color:#fff; line-height:1.12; }
 .sidebar-brand-copy strong { font-size:21px; letter-spacing:.4px; }
 .sidebar-brand-copy span { margin-top:5px; color:#b9dcff; font-size:10px; }

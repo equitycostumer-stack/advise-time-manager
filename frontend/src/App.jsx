@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo, useCallback } from "react";
 import Login from "./pages/Login";
-import logo from "./assets/Logo.png";
+import LogoScoreAnimado from "./components/LogoScoreAnimado";
 import CambiarPassword from "./components/CambiarPassword";
 import { useAuth } from "./context/AuthContext";
 import "./styles/app.css";
@@ -366,7 +366,7 @@ function App() {
     <div className="container app-shell" data-theme={tema}>
       <aside className="app-sidebar">
         <div className="sidebar-brand">
-          <img src={logo} alt="Equity Line" className="sidebar-logo" />
+          <LogoScoreAnimado className="sidebar-logo" alt="Equity Line" />
           <div className="sidebar-brand-copy"><strong>EQUITY LINE</strong><span>Professional Services</span></div>
         </div>
         <div className="sidebar-version">SISTEMA DE CONTROL</div>

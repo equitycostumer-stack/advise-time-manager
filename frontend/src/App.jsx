@@ -585,7 +585,7 @@ function App() {
               <aside className="dashboard-secondary">
                 <ResumenJornada resumen={resumen} asesor={asesorSeleccionado} />
                 <MessageCard mensaje={mensaje} />
-                <LogrosRecientes />
+                <LogrosRecientes asesores={asesores} />
                 {reconocimientoQuincenalAnterior.visible && <ReconocimientoQuincenal id="reconocimiento-quincenal-inicio" reconocimiento={reconocimientoQuincenalAnterior} fotoGanadora={fotoGanadoraQuincenalAnterior} />}
               </aside>
             </div>

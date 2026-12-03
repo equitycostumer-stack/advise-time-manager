@@ -164,6 +164,9 @@ button:hover:not(:disabled) { transform:translateY(-1px); filter:brightness(1.03
 .logros-lista { display:grid; gap:8px; margin-top:14px; }
 .logro-item { min-width:0; display:flex; align-items:center; gap:10px; padding:9px; border-radius:9px; background:#fff; border:1px solid #e2edf5; }
 .logro-icon { width:28px; height:28px; display:grid; place-items:center; flex:0 0 28px; border-radius:50%; background:#e8f7ee; color:#159b62; font-weight:900; }
+.logro-avatar { position:relative; display:block; width:34px; height:34px; flex:0 0 34px; border-radius:50%; }
+.logro-avatar img { display:block; width:100%; height:100%; border:2px solid #ccead7; border-radius:50%; object-fit:cover; box-shadow:0 0 0 2px rgba(21,155,98,.1); }
+.logro-avatar__check { position:absolute; right:-2px; bottom:-2px; display:grid; width:14px; height:14px; place-items:center; border:2px solid #fff; border-radius:50%; background:#159b62; color:#fff; font-size:9px; font-weight:900; line-height:1; }
 .logro-copy { min-width:0; flex:1; display:flex; flex-direction:column; gap:2px; }
 .logro-copy strong { color:#17385f; font-size:13px; overflow-wrap:anywhere; }
 .logro-copy span { color:#6b7f95; font-size:11px; }
@@ -173,6 +176,8 @@ button:hover:not(:disabled) { transform:translateY(-1px); filter:brightness(1.03
 html[data-theme="dark"] .logros-recientes { background:#142235; border-color:#30465d; }
 html[data-theme="dark"] .logros-header h3, html[data-theme="dark"] .logro-copy strong { color:#e5edf7; }
 html[data-theme="dark"] .logro-item { background:#1b2d42; border-color:#30465d; }
+html[data-theme="dark"] .logro-avatar img { border-color:#8fdbab; box-shadow:0 0 0 2px rgba(143,219,171,.16); }
+html[data-theme="dark"] .logro-avatar__check { border-color:#1b2d42; }
 html[data-theme="dark"] .logro-copy span, html[data-theme="dark"] .logros-empty { color:#a6b5c6; }
 @media (max-width:700px) { .logros-recientes { padding:14px; } }
 

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import api from "../services/api";
 import { useAuth } from "../context/AuthContext";
 
-export default function LogrosRecientes() {
+export default function LogrosRecientes({ asesores = [] }) {
   const { usuario } = useAuth();
   const [ventas, setVentas] = useState([]);
 
@@ -37,16 +37,27 @@ export default function LogrosRecientes() {
         <p className="logros-empty">Los próximos logros aparecerán aquí.</p>
       ) : (
         <div className="logros-lista">
-          {ventas.map((venta) => (
-            <div className="logro-item" key={venta.id}>
-              <div className="logro-icon">✓</div>
-              <div className="logro-copy">
-                <strong>{venta.asesor_nombre || "Asesora"}</strong>
-                <span>Registró una venta de {venta.valor ? `$${Number(venta.valor).toLocaleString("es-CO")}` : "hoy"}</span>
+          {ventas.map((venta) => {
+            const asesor = venta.asesor_id == null
+              ? null
+              : asesores.find((item) => String(item.id) === String(venta.asesor_id));
+            const foto = asesor?.foto_data;
+            return (
+              <div className="logro-item" key={venta.id}>
+                {foto ? (
+                  <span className="logro-avatar" aria-hidden="true">
+                    <img src={foto} alt="" />
+                    <span className="logro-avatar__check">✓</span>
+                  </span>
+                ) : <div className="logro-icon" aria-hidden="true">✓</div>}
+                <div className="logro-copy">
+                  <strong>{venta.asesor_nombre || asesor?.nombre || "Asesora"}</strong>
+                  <span>Registró una venta de {venta.valor ? `$${Number(venta.valor).toLocaleString("es-CO")}` : "hoy"}</span>
+                </div>
+                <span className="logro-star">★</span>
               </div>
-              <span className="logro-star">★</span>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </section>

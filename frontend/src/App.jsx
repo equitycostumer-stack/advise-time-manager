@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useCallback } from "react";
+import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import Login from "./pages/Login";
 import LogoScoreAnimado from "./components/LogoScoreAnimado";
 import CambiarPassword from "./components/CambiarPassword";
@@ -91,6 +91,32 @@ function nombreEstado(estado) {
   return String(estado || "Disponible").replace(/^[^\p{L}\p{N}]+/u, "").trim();
 }
 
+function sonarNotificacionChat(contexto) {
+  if (!contexto || contexto.state === "closed") return;
+  const reproducir = () => {
+    const inicio = contexto.currentTime;
+    [880, 1174.66].forEach((frecuencia, indice) => {
+      const oscilador = contexto.createOscillator();
+      const volumen = contexto.createGain();
+      const tiempo = inicio + indice * 0.12;
+      oscilador.type = "sine";
+      oscilador.frequency.setValueAtTime(frecuencia, tiempo);
+      volumen.gain.setValueAtTime(0.0001, tiempo);
+      volumen.gain.exponentialRampToValueAtTime(0.11, tiempo + 0.025);
+      volumen.gain.exponentialRampToValueAtTime(0.0001, tiempo + 0.16);
+      oscilador.connect(volumen);
+      volumen.connect(contexto.destination);
+      oscilador.start(tiempo);
+      oscilador.stop(tiempo + 0.17);
+    });
+  };
+  if (contexto.state === "suspended") {
+    void contexto.resume().then(reproducir).catch(() => {});
+  } else {
+    reproducir();
+  }
+}
+
 // ======================================================
 // APP
 // ======================================================
@@ -116,6 +142,28 @@ function App() {
   const [tiempoJornadaEnVivo, setTiempoJornadaEnVivo] = useState(0);
   const [fechaMensajeDiario, setFechaMensajeDiario] = useState(obtenerFechaHoyBogota);
   const [reconocimientoQuincenalAnterior, setReconocimientoQuincenalAnterior] = useState({ ganadora: null, cargando: true, error: "", periodoLabel: "", visible: false });
+  const [notificacionChat, setNotificacionChat] = useState(null);
+  const audioChatRef = useRef(null);
+
+  useEffect(() => {
+    const habilitarAudio = () => {
+      const ContextoAudio = window.AudioContext || window.webkitAudioContext;
+      if (!ContextoAudio) return;
+      if (!audioChatRef.current || audioChatRef.current.state === "closed") {
+        audioChatRef.current = new ContextoAudio();
+      }
+      if (audioChatRef.current.state === "suspended") {
+        void audioChatRef.current.resume().catch(() => {});
+      }
+    };
+    window.addEventListener("pointerdown", habilitarAudio);
+    window.addEventListener("keydown", habilitarAudio);
+    return () => {
+      window.removeEventListener("pointerdown", habilitarAudio);
+      window.removeEventListener("keydown", habilitarAudio);
+      if (audioChatRef.current?.state !== "closed") void audioChatRef.current?.close().catch(() => {});
+    };
+  }, []);
 
   const cargarReconocimientoQuincenalAnterior = useCallback(async () => {
     if (!usuario) return;
@@ -148,6 +196,53 @@ function App() {
       window.removeEventListener("genero-asesor-actualizado", actualizarReconocimiento);
     };
   }, [usuario, cargarReconocimientoQuincenalAnterior]);
+
+  useEffect(() => {
+    if (!usuario?.id) return undefined;
+
+    let activo = true;
+    let inicializado = false;
+    let consultando = false;
+    let ultimoId = null;
+    const revisarMensajes = async () => {
+      if (consultando) return;
+      consultando = true;
+      try {
+        const respuesta = await api.get("/chat/mensajes");
+        const mensajes = Array.isArray(respuesta.data?.data) ? respuesta.data.data : [];
+        if (!activo) return;
+        if (!inicializado) {
+          inicializado = true;
+          ultimoId = mensajes.at(-1)?.id ?? null;
+          return;
+        }
+
+        const nuevos = mensajes.filter((mensaje) => {
+          if (ultimoId == null) return true;
+          try { return BigInt(mensaje.id) > BigInt(ultimoId); }
+          catch { return String(mensaje.id) !== String(ultimoId); }
+        });
+        const idMasReciente = mensajes.at(-1)?.id ?? null;
+        if (idMasReciente != null) ultimoId = idMasReciente;
+        const recibido = nuevos.filter((mensaje) => String(mensaje.usuario_id) !== String(usuario.id)).at(-1);
+        if (recibido) {
+          setNotificacionChat({ ...recibido, destinatario_id: String(usuario.id) });
+          sonarNotificacionChat(audioChatRef.current);
+        }
+      } catch (errorChat) {
+        if (activo) console.warn("No fue posible revisar mensajes nuevos del chat:", errorChat.response?.status || errorChat.message);
+      } finally {
+        consultando = false;
+      }
+    };
+
+    void revisarMensajes();
+    const intervalo = window.setInterval(() => { void revisarMensajes(); }, 5000);
+    return () => {
+      activo = false;
+      window.clearInterval(intervalo);
+    };
+  }, [usuario?.id]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = tema;
@@ -386,6 +481,15 @@ function App() {
       <main className="app-main">
         <div className="card">
         <Header tema={tema} onCambiarTema={() => setTema((actual) => actual === "dark" ? "light" : "dark")} />
+        {notificacionChat && String(notificacionChat.destinatario_id) === String(usuario?.id) && <div className="app-chat-notification" role="status" aria-live="polite">
+          <span className="app-chat-notification__icon" aria-hidden="true">💬</span>
+          <div className="app-chat-notification__copy">
+            <strong>Nuevo mensaje de {asesores.find((item) => String(item.id) === String(notificacionChat.asesor_id))?.nombre || notificacionChat.remitente_nombre || "el equipo"}</strong>
+            <span>{notificacionChat.mensaje || `📎 ${notificacionChat.adjunto_nombre || "Documento adjunto"}`}</span>
+          </div>
+          <button type="button" className="app-chat-notification__open" onClick={() => { setVista("chat-equipo"); setNotificacionChat(null); }}>Abrir chat</button>
+          <button type="button" className="app-chat-notification__close" onClick={() => setNotificacionChat(null)} aria-label="Cerrar aviso">×</button>
+        </div>}
         <ReconocimientoGlobal asesores={asesores} />
 
         <div className="app-mobile-nav" style={{ display: "flex", gap: "10px", marginBottom: "15px" }}>

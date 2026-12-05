@@ -1719,9 +1719,50 @@ html[data-theme="dark"] .team-chat__form { border-color:#292929; background:#050
 html[data-theme="dark"] .team-chat__form textarea { border-color:#3a3a3a; background:#0b0b0b; color:#f5f5f5; }
 html[data-theme="dark"] .team-chat__form-footer small { color:#c0c0c0; }
 html[data-theme="dark"] .team-chat__error { border-color:#71383b; background:#201314; color:#ffcaca; }
+.team-chat__header-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:9px; }
+.team-chat__admin-clear { padding:8px 11px; border:1px solid #efb9bc; border-radius:10px; background:#fff2f2; color:#9e2429; font:inherit; font-size:11px; font-weight:850; cursor:pointer; }
+.team-chat__admin-clear:disabled { opacity:.5; cursor:not-allowed; }
+.team-chat__link { color:#0875c1; text-decoration:underline; text-underline-offset:2px; overflow-wrap:anywhere; }
+.team-chat__message--own .team-chat__link { color:#d8efff; }
+.team-chat__attachment-download { display:flex; align-items:center; gap:8px; max-width:100%; margin-top:8px; padding:8px 10px; border:1px solid #cbddeb; border-radius:9px; background:#f4f9fd; color:#17466d; text-align:left; font:inherit; cursor:pointer; }
+.team-chat__attachment-download:disabled { opacity:.65; cursor:wait; }
+.team-chat__attachment-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:11px; font-weight:800; }
+.team-chat__attachment-download small { flex:0 0 auto; color:#6c8094; font-size:9px; }
+.team-chat__message--own .team-chat__attachment-download { border-color:#5c9aca; background:#0b4e7a; color:#fff; }
+.team-chat__message--own .team-chat__attachment-download small { color:#d7ecff; }
+.team-chat__attachment-row { display:flex; align-items:center; flex-wrap:wrap; gap:9px; min-height:32px; }
+.team-chat__attachment-picker { position:relative; display:inline-flex; align-items:center; gap:6px; padding:7px 10px; border:1px solid #cbd9e6; border-radius:9px; background:#f4f9fd; color:#245b3a; font-size:11px; font-weight:800; cursor:pointer; }
+.team-chat__attachment-picker input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.team-chat__attachment-picker.is-disabled, .team-chat__attachment-picker.is-disabled input { opacity:.55; cursor:not-allowed; }
+.team-chat__attachment-row > small { color:#75869a; font-size:10px; }
+.team-chat__selected-file { display:flex; align-items:center; gap:7px; min-width:0; color:#44596f; font-size:10px; }
+.team-chat__selected-file > span { max-width:min(60vw,460px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.team-chat__selected-file button { width:24px; height:24px; border:1px solid #d7aeb0; border-radius:50%; background:#fff2f2; color:#9e2429; font-size:17px; line-height:1; cursor:pointer; }
+.app-chat-notification { display:flex; align-items:center; gap:11px; margin:12px 0; padding:11px 13px; border:1px solid #9bd4b0; border-radius:14px; background:linear-gradient(110deg,#effbf3,#f3f9ff); color:#173a26; box-shadow:0 8px 20px rgba(24,92,56,.12); }
+.app-chat-notification__icon { display:grid; flex:0 0 36px; width:36px; height:36px; place-items:center; border-radius:12px; background:#d8f4e3; font-size:19px; }
+.app-chat-notification__copy { display:grid; min-width:0; flex:1; gap:3px; }
+.app-chat-notification__copy strong { font-size:12px; }
+.app-chat-notification__copy span { overflow:hidden; color:#536b5c; font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
+.app-chat-notification__open { flex:0 0 auto; padding:7px 10px; border:0; border-radius:8px; background:#1f7a49; color:#fff; font-size:11px; font-weight:800; cursor:pointer; }
+.app-chat-notification__close { flex:0 0 auto; width:28px; height:28px; border:0; border-radius:50%; background:transparent; color:#536b5c; font-size:20px; cursor:pointer; }
+html[data-theme="dark"] .team-chat__admin-clear { border-color:#74383b; background:#201314; color:#ffcaca; }
+html[data-theme="dark"] .team-chat__link { color:#8fd0ff; }
+html[data-theme="dark"] .team-chat__message--own .team-chat__link { color:#d8efff; }
+html[data-theme="dark"] .team-chat__attachment-download { border-color:#383838; background:#0c0c0c; color:#f5f5f5; }
+html[data-theme="dark"] .team-chat__attachment-download small, html[data-theme="dark"] .team-chat__selected-file { color:#c7c7c7; }
+html[data-theme="dark"] .team-chat__message--own .team-chat__attachment-download { border-color:#555; background:#202020; }
+html[data-theme="dark"] .team-chat__message--own .team-chat__attachment-download small { color:#ddd; }
+html[data-theme="dark"] .team-chat__attachment-picker { border-color:#444; background:#101010; color:#b8f0ce; }
+html[data-theme="dark"] .team-chat__attachment-row > small { color:#c0c0c0; }
+html[data-theme="dark"] .team-chat__selected-file button { border-color:#71383b; background:#201314; color:#ffcaca; }
+html[data-theme="dark"] .app-chat-notification { border-color:#33583e; background:linear-gradient(110deg,#080f0a,#0b121a); color:#effff3; box-shadow:0 8px 20px rgba(0,0,0,.42); }
+html[data-theme="dark"] .app-chat-notification__icon { background:#13261a; }
+html[data-theme="dark"] .app-chat-notification__copy span, html[data-theme="dark"] .app-chat-notification__close { color:#c0d5c7; }
+html[data-theme="dark"] .app-chat-notification__open { background:#17613a; color:#fff; }
 @media (max-width:700px) {
     .team-chat { padding:5px 0 20px; }
     .team-chat__header { flex-direction:column; gap:10px; }
+    .team-chat__header-actions { justify-content:flex-start; }
     .team-chat__header h2 { font-size:21px; }
     .team-chat__messages { height:55vh; min-height:260px; padding:13px; }
     .team-chat__avatar { flex-basis:32px; width:32px; height:32px; font-size:10px; }
@@ -1729,4 +1770,7 @@ html[data-theme="dark"] .team-chat__error { border-color:#71383b; background:#20
     .team-chat__form { padding:11px; }
     .team-chat__form-footer { align-items:flex-start; }
     .team-chat__form-footer small { max-width:65%; line-height:1.4; }
+    .app-chat-notification { align-items:flex-start; flex-wrap:wrap; }
+    .app-chat-notification__copy { min-width:calc(100% - 55px); }
+    .app-chat-notification__open { margin-left:47px; }
 }

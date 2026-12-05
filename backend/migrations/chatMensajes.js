@@ -13,12 +13,23 @@ function asegurarTablaChatMensajes() {
                     remitente_nombre VARCHAR(120) NOT NULL,
                     remitente_rol VARCHAR(32) NOT NULL,
                     mensaje VARCHAR(1000) NOT NULL,
+                    adjunto_nombre VARCHAR(180),
+                    adjunto_mime VARCHAR(120),
+                    adjunto_datos BYTEA,
+                    adjunto_tamano INTEGER,
                     fecha_hora TIMESTAMPTZ NOT NULL DEFAULT NOW()
                 )
             `);
             await db.query(`
                 CREATE INDEX IF NOT EXISTS chat_mensajes_fecha_id_idx
                 ON public.chat_mensajes (fecha_hora DESC, id DESC)
+            `);
+            await db.query(`
+                ALTER TABLE public.chat_mensajes
+                    ADD COLUMN IF NOT EXISTS adjunto_nombre VARCHAR(180),
+                    ADD COLUMN IF NOT EXISTS adjunto_mime VARCHAR(120),
+                    ADD COLUMN IF NOT EXISTS adjunto_datos BYTEA,
+                    ADD COLUMN IF NOT EXISTS adjunto_tamano INTEGER
             `);
             await db.query("ALTER TABLE public.chat_mensajes ENABLE ROW LEVEL SECURITY");
         })().catch((error) => {

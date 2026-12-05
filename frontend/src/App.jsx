@@ -23,6 +23,7 @@ import PanelControlAdmin from "./components/PanelControlAdmin";
 import AuditoriaAdministrativa from "./components/AuditoriaAdministrativa";
 import ValidarVentas from "./components/ValidarVentas";
 import RegistrosDiarios from "./components/RegistrosDiarios";
+import ChatEquipo from "./components/ChatEquipo";
 import ReconocimientoGlobal from "./components/ReconocimientoToast";
 import LogrosRecientes from "./components/LogrosRecientes";
 import ReconocimientoQuincenal from "./components/ReconocimientoQuincenal";
@@ -378,6 +379,7 @@ function App() {
           {usuario?.rol === "ADMINISTRADOR" && <button className={vista === "validar-ventas" ? "active" : ""} onClick={() => setVista("validar-ventas")}>✓ <span>Validar ventas</span></button>}
           {usuario && <button className={vista === "control" ? "active" : ""} onClick={() => setVista("control")}>◈ <span>Centro ejecutivo</span></button>}
           {usuario && <button className={vista === "registros-diarios" ? "active" : ""} onClick={() => setVista("registros-diarios")}>▤ <span>Registro diario</span></button>}
+          {usuario && <button className={vista === "chat-equipo" ? "active" : ""} onClick={() => setVista("chat-equipo")}>💬 <span>Chat del equipo</span></button>}
         </nav>
         <div className="sidebar-footer">Equity Line<br /><small>Productividad y bienestar</small></div>
       </aside>
@@ -490,6 +492,8 @@ function App() {
           </section>
         ) : vista === "registros-diarios" ? (
           <RegistrosDiarios asesores={asesores} asesorActual={asesorSeleccionado} esAdministrador={usuario?.rol === "ADMINISTRADOR"} />
+        ) : vista === "chat-equipo" ? (
+          <ChatEquipo asesores={asesores} />
         ) : vista === "validar-ventas" && usuario?.rol === "ADMINISTRADOR" ? (
           <section style={{ maxWidth: 1280, margin: "0 auto", padding: "4px 0 24px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 10 }}>

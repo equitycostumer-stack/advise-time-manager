@@ -108,6 +108,8 @@ try {
 
 app.use("/api/notificaciones", require("./routes/notificaciones"));
 console.log("✓ notificaciones");
+app.use("/api/chat", require("./routes/chat"));
+console.log("✓ chat equipo");
 app.use("/api/admin", require("./routes/admin"));
 console.log("✓ admin");
 

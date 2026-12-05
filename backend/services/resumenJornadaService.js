@@ -127,8 +127,10 @@ class ResumenJornadaService {
 
     /**
      * Compara el marcado de entrada contra el horario de la empresa para calcular retrasos.
+     * El dashboard limita el cálculo a hoy; las correcciones administrativas pueden
+     * solicitar el recálculo de cualquier fecha.
      */
-    async calcularRetraso(horaEntrada) {
+    async calcularRetraso(horaEntrada, { soloHoy = true } = {}) {
         if (!horaEntrada) {
             return { llego_tarde: 0, minutos_retraso: 0 };
         }
@@ -154,8 +156,8 @@ class ResumenJornadaService {
             day: "2-digit"
         }).format(entrada);
 
-        // Si la entrada no es de hoy, no se considera retraso para el dashboard actual
-        if (fechaEntradaColombia !== hoyColombia) {
+        // Si la entrada no es de hoy, por defecto no se considera para el dashboard actual.
+        if (soloHoy && fechaEntradaColombia !== hoyColombia) {
             return { llego_tarde: 0, minutos_retraso: 0 };
         }
 

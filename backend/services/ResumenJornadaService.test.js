@@ -98,6 +98,22 @@ describe("ResumenJornadaService", () => {
                 minutos_retraso: 0
             });
         });
+
+        it("recalcula una entrada histórica cuando se solicita expresamente para una corrección", async () => {
+            jest.setSystemTime(new Date("2026-08-26T17:00:00-05:00"));
+            movimientosRepository.obtenerHorarioDelDia.mockResolvedValue({
+                hora_entrada: "08:00:00",
+                tolerancia_minutos: 0
+            });
+
+            const resultado = await resumenJornadaService.calcularRetraso(
+                "2026-08-25 08:25:00",
+                { soloHoy: false }
+            );
+
+            expect(resultado).toEqual({ llego_tarde: 1, minutos_retraso: 25 });
+            expect(movimientosRepository.obtenerHorarioDelDia).toHaveBeenCalledWith(2);
+        });
     });
 
     describe("actualizar", () => {

@@ -83,6 +83,8 @@ export default function AdminPanel() {
     }
 
     async function corregirResumen(resumen) {
+        const entrada = window.prompt("Hora de entrada (YYYY-MM-DD HH:MM:SS; vacío para conservar):", resumen.hora_entrada || "");
+        if (entrada === null) return;
         const salida = window.prompt("Hora de salida (YYYY-MM-DD HH:MM:SS; vacío para conservar):", resumen.hora_salida || "");
         if (salida === null) return;
         const trabajado = window.prompt("Tiempo trabajado en milisegundos:", resumen.tiempo_trabajado ?? 0);
@@ -90,8 +92,14 @@ export default function AdminPanel() {
         const motivo = window.prompt("Motivo de la corrección (obligatorio):");
         if (!motivo) return;
         try {
-            await api.patch(`/admin/resumenes/${resumen.id}`, { hora_salida: salida || null, tiempo_trabajado: Number(trabajado), motivo });
-            alert("Resumen corregido y auditado."); await cargar();
+            await api.patch(`/admin/resumenes/${resumen.id}`, {
+                hora_entrada: entrada.trim() || resumen.hora_entrada || null,
+                hora_salida: salida.trim() || resumen.hora_salida || null,
+                tiempo_trabajado: Number(trabajado),
+                motivo
+            });
+            window.dispatchEvent(new Event("datos-actualizados"));
+            alert("Resumen corregido. La puntualidad se recalculó y quedó auditada."); await cargar();
         } catch (e) { alert(e.response?.data?.mensaje || "No fue posible corregir el resumen."); }
     }
 

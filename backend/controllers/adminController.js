@@ -48,7 +48,16 @@ async function corregirResumen(req, res) {
     try {
         const id = Number(req.params.id);
         if (!Number.isInteger(id) || id <= 0) throw new Error("Resumen inválido.");
-        const data = await adminRepository.corregirResumen(id, req.body, req.usuario.id);
+        const datosCorreccion = { ...req.body };
+        if (Object.prototype.hasOwnProperty.call(datosCorreccion, "hora_entrada")) {
+            const puntualidad = await resumenJornadaService.calcularRetraso(
+                datosCorreccion.hora_entrada,
+                { soloHoy: false }
+            );
+            datosCorreccion.llego_tarde = puntualidad.llego_tarde;
+            datosCorreccion.minutos_retraso = puntualidad.minutos_retraso;
+        }
+        const data = await adminRepository.corregirResumen(id, datosCorreccion, req.usuario.id);
         return res.json({ ok: true, data });
     } catch (error) { console.error("Error corrigiendo resumen:", error); return errorResponse(res, error); }
 }

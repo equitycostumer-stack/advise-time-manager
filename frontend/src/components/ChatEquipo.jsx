@@ -17,6 +17,11 @@ function formatearFechaHora(valor) {
   }).format(fecha);
 }
 
+function obtenerIniciales(nombre) {
+  const partes = String(nombre || "").trim().split(/\s+/).filter(Boolean);
+  return partes.slice(0, 2).map((parte) => parte.charAt(0)).join("").toLocaleUpperCase("es-CO") || "A";
+}
+
 export default function ChatEquipo({ asesores = [] }) {
   const { usuario } = useAuth();
   const [mensajes, setMensajes] = useState([]);
@@ -26,8 +31,8 @@ export default function ChatEquipo({ asesores = [] }) {
   const [error, setError] = useState("");
   const contenedorMensajes = useRef(null);
   const seguirAlFinal = useRef(true);
-  const nombresAsesores = useMemo(
-    () => new Map(asesores.map((asesor) => [String(asesor.id), asesor.nombre])),
+  const asesoresPorId = useMemo(
+    () => new Map(asesores.map((asesor) => [String(asesor.id), asesor])),
     [asesores]
   );
 
@@ -144,19 +149,32 @@ export default function ChatEquipo({ asesores = [] }) {
             </div>
           ) : mensajes.map((mensaje) => {
             const esPropio = String(mensaje.usuario_id) === String(usuario?.id);
-            const nombreAsesor = mensaje.asesor_id == null
+            const asesor = mensaje.asesor_id == null
               ? null
-              : nombresAsesores.get(String(mensaje.asesor_id));
-            const nombre = esPropio ? "Tú" : (nombreAsesor || mensaje.remitente_nombre || "Equipo");
+              : asesoresPorId.get(String(mensaje.asesor_id));
+            const nombre = asesor?.nombre || mensaje.remitente_nombre || (esPropio ? "Tú" : "Equipo");
+            const fotoAsesor = asesor?.foto_data || null;
             const esAdministrador = String(mensaje.remitente_rol || "").toUpperCase() === "ADMINISTRADOR";
             return (
               <article
                 className={`team-chat__message${esPropio ? " team-chat__message--own" : ""}`}
                 key={mensaje.id}
               >
+                <span className="team-chat__avatar" aria-hidden="true">
+                  <span className="team-chat__avatar-initials">{obtenerIniciales(nombre)}</span>
+                  {fotoAsesor && (
+                    <img
+                      className="team-chat__avatar-photo"
+                      src={fotoAsesor}
+                      alt=""
+                      onError={(evento) => { evento.currentTarget.style.display = "none"; }}
+                    />
+                  )}
+                </span>
                 <div className="team-chat__bubble">
                   <div className="team-chat__meta">
                     <strong>{nombre}</strong>
+                    {esPropio && <span className="team-chat__self">Tú</span>}
                     {esAdministrador && <span className="team-chat__role">Administración</span>}
                     <time dateTime={mensaje.fecha_hora}>{formatearFechaHora(mensaje.fecha_hora)}</time>
                   </div>

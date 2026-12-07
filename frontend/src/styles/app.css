@@ -170,7 +170,11 @@ button:hover:not(:disabled) { transform:translateY(-1px); filter:brightness(1.03
 .logro-copy { min-width:0; flex:1; display:flex; flex-direction:column; gap:2px; }
 .logro-copy strong { color:#17385f; font-size:13px; overflow-wrap:anywhere; }
 .logro-copy span { color:#6b7f95; font-size:11px; }
-.logro-star { color:#d4af37; font-size:18px; }
+.logro-star { display:inline-block; color:#d4af37; font-size:18px; transform-origin:center; animation:logro-star-pulse 1.9s ease-in-out infinite; }
+@keyframes logro-star-pulse {
+  0%, 100% { transform:scale(1); filter:drop-shadow(0 0 1px rgba(212,175,55,.35)); }
+  50% { transform:scale(1.22); filter:drop-shadow(0 0 6px rgba(255,207,64,.95)); }
+}
 .logros-empty { margin:14px 0 0; color:#6b7f95; font-size:13px; }
 .productivity-streak { margin:0 0 12px; padding:8px 10px; border-radius:9px; background:linear-gradient(90deg,#fff8d9,#fffdf1); border:1px solid #e5c45c; color:#795b0b; font-size:12px; font-weight:800; }
 html[data-theme="dark"] .logros-recientes { background:#142235; border-color:#30465d; }
@@ -180,6 +184,7 @@ html[data-theme="dark"] .logro-avatar img { border-color:#8fdbab; box-shadow:0 0
 html[data-theme="dark"] .logro-avatar__check { border-color:#1b2d42; }
 html[data-theme="dark"] .logro-copy span, html[data-theme="dark"] .logros-empty { color:#a6b5c6; }
 @media (max-width:700px) { .logros-recientes { padding:14px; } }
+@media (prefers-reduced-motion: reduce) { .logro-star { animation:none; } }
 
 /* Progreso personal de metas */
 .goal-progress-hero { overflow:hidden; padding:18px; border:1px solid #d8e9f5; border-radius:16px; background:linear-gradient(120deg,#f5fbff 0%,#f0fbf5 100%); box-shadow:0 8px 22px rgba(31,91,143,.08); }

@@ -54,7 +54,7 @@ export default function LogrosRecientes({ asesores = [] }) {
                   <strong>{venta.asesor_nombre || asesor?.nombre || "Asesora"}</strong>
                   <span>Registró una venta de {venta.valor ? `$${Number(venta.valor).toLocaleString("es-CO")}` : "hoy"}</span>
                 </div>
-                <span className="logro-star">★</span>
+                <span className="logro-star" aria-hidden="true">★</span>
               </div>
             );
           })}

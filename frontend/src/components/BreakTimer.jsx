@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 
+const LIMITE_BREAK = 15 * 60;
+
 // ======================================================
 // CONVERTIR FECHA MYSQL -> COLOMBIA
 // ======================================================
@@ -58,18 +60,18 @@ export default function BreakTimer({
     inicioEstado
 }) {
 
-    const LIMITE_BREAK =
-        15 * 60;
+    const [tiempoMedido, setTiempoMedido] = useState(null);
+    const inicio = convertirFechaColombia(inicioEstado);
 
-    const [
-        segundosTranscurridos,
-        setSegundosTranscurridos
-    ] = useState(0);
+    const segundosTranscurridos =
+        estado === "☕ Break" &&
+        inicio &&
+        tiempoMedido?.inicioEstado === inicioEstado
+            ? tiempoMedido.segundosTranscurridos
+            : 0;
 
-    const [
-        excedido,
-        setExcedido
-    ] = useState(false);
+    const excedido =
+        segundosTranscurridos >= LIMITE_BREAK;
 
     // ==================================================
     // CONTADOR
@@ -81,28 +83,21 @@ export default function BreakTimer({
             estado !== "☕ Break" ||
             !inicioEstado
         ) {
-
-            setSegundosTranscurridos(0);
-            setExcedido(false);
-
             return;
 
         }
 
-        const inicio =
+        const fechaInicio =
             convertirFechaColombia(
                 inicioEstado
             );
 
-        if (!inicio) {
+        if (!fechaInicio) {
 
             console.error(
                 "❌ BreakTimer: fecha inválida:",
                 inicioEstado
             );
-
-            setSegundosTranscurridos(0);
-            setExcedido(false);
 
             return;
 
@@ -110,40 +105,34 @@ export default function BreakTimer({
 
         console.log(
             "☕ BreakTimer INICIO:",
-            inicio.toISOString()
+            fechaInicio.toISOString()
         );
 
         function actualizarTiempo() {
 
-            const ahora =
-                new Date();
-
             const diferencia =
                 Math.floor(
                     (
-                        ahora.getTime() -
-                        inicio.getTime()
+                        Date.now() -
+                        fechaInicio.getTime()
                     ) / 1000
                 );
 
-            const segundos =
-                Math.max(
+            setTiempoMedido({
+                inicioEstado,
+                segundosTranscurridos: Math.max(
                     diferencia,
                     0
-                );
-
-            setSegundosTranscurridos(
-                segundos
-            );
-
-            setExcedido(
-                segundos >=
-                LIMITE_BREAK
-            );
+                )
+            });
 
         }
 
-        actualizarTiempo();
+        const actualizacionInicial =
+            setTimeout(
+                actualizarTiempo,
+                0
+            );
 
         const intervalo =
             setInterval(
@@ -152,6 +141,10 @@ export default function BreakTimer({
             );
 
         return () => {
+
+            clearTimeout(
+                actualizacionInicial
+            );
 
             clearInterval(
                 intervalo

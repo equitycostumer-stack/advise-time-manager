@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import api from "../services/api";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 import EmptyState from "./EmptyState";
 import ExportarWord from "./ExportarWord";
 import ExportarHistorial from "./ExportarHistorial";
@@ -205,15 +205,15 @@ export default function Dashboard() {
     }
 
     useEffect(() => {
-        cargarDashboard();
-        cargarFotosAsesores();
         const actualizar = () => {
             cargarDashboard();
             cargarFotosAsesores();
         };
+        const cargaInicial = window.setTimeout(actualizar, 0);
         window.addEventListener("datos-actualizados", actualizar);
         const intervalo = setInterval(cargarDashboard, 5000);
         return () => {
+            window.clearTimeout(cargaInicial);
             window.removeEventListener("datos-actualizados", actualizar);
             clearInterval(intervalo);
         };

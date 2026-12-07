@@ -16,6 +16,11 @@ function exportarCSV(filas) {
     URL.revokeObjectURL(enlace.href);
 }
 
+async function obtenerFilas() {
+    const respuesta = await api.get("/admin/auditoria?limite=500");
+    return Array.isArray(respuesta.data?.data) ? respuesta.data.data : [];
+}
+
 export default function AuditoriaAdministrativa() {
     const [filas, setFilas] = useState([]);
     const [cargando, setCargando] = useState(true);
@@ -27,8 +32,7 @@ export default function AuditoriaAdministrativa() {
         setCargando(true);
         setError("");
         try {
-            const respuesta = await api.get("/admin/auditoria?limite=500");
-            setFilas(Array.isArray(respuesta.data?.data) ? respuesta.data.data : []);
+            setFilas(await obtenerFilas());
         } catch (e) {
             setError(e.response?.data?.mensaje || "No fue posible cargar la auditoría.");
         } finally {
@@ -36,7 +40,19 @@ export default function AuditoriaAdministrativa() {
         }
     }
 
-    useEffect(() => { cargar(); }, []);
+    useEffect(() => {
+        async function cargarInicial() {
+            try {
+                setFilas(await obtenerFilas());
+            } catch (e) {
+                setError(e.response?.data?.mensaje || "No fue posible cargar la auditoría.");
+            } finally {
+                setCargando(false);
+            }
+        }
+
+        void cargarInicial();
+    }, []);
 
     const acciones = useMemo(() => [...new Set(filas.map((fila) => fila.accion).filter(Boolean))].sort(), [filas]);
     const filtradas = useMemo(() => {

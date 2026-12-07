@@ -2,9 +2,6 @@
 // RESUMEN DE JORNADA
 // ======================================================
 
-import { useEffect, useState } from "react";
-import api from "../services/api";
-
 function formatearTiempo(ms = 0) {
     if (!ms || ms <= 0) return "00:00:00";
 
@@ -45,39 +42,6 @@ function fila(nombre, valor) {
 }
 
 export default function ResumenJornada({ resumen, asesor }) {
-    const [, setVentasDelDia] = useState([]);
-
-    useEffect(() => {
-        if (!asesor?.id) {
-            setVentasDelDia([]);
-            return;
-        }
-
-        let activo = true;
-        async function cargarVentasDelDia() {
-            try {
-                const { data } = await api.get("/ventas/dia");
-                const ventas = Array.isArray(data?.data) ? data.data : [];
-                if (activo) {
-                    setVentasDelDia(ventas.filter((venta) => (
-                        Number(venta.asesor_id) === Number(asesor.id) && venta.estado !== "ANULADA"
-                    )));
-                }
-            } catch (error) {
-                console.error("Error cargando ventas del día en el resumen:", error);
-                if (activo) setVentasDelDia([]);
-            }
-        }
-
-        cargarVentasDelDia();
-        window.addEventListener("venta-registrada", cargarVentasDelDia);
-
-        return () => {
-            activo = false;
-            window.removeEventListener("venta-registrada", cargarVentasDelDia);
-        };
-    }, [asesor?.id]);
-
     if (!resumen) return null;
 
     return (

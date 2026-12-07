@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 import api from "../services/api";
 import { FelicitacionToast } from "./ReconocimientoToast";
 import ProgresoMetaAsesor from "./ProgresoMetaAsesor";
@@ -44,9 +44,9 @@ function porcentajeReal(parte, total) {
     const meta = Number(total || 0);
     return meta > 0 ? Math.max(0, Math.round(Number(parte || 0) / meta * 100)) : 0;
 }
-function diasRestantes(periodo) {
+function diasRestantes(periodo, ahora) {
     const limite = new Date(`${periodo.fin}T23:59:59-05:00`).getTime();
-    return Math.max(0, Math.ceil((limite - Date.now()) / 86400000));
+    return Math.max(0, Math.ceil((limite - ahora) / 86400000));
 }
 function progresoColor(valor) {
     return valor >= 100 ? "#198754" : valor >= 70 ? "#d39e00" : "#c94c4c";
@@ -96,6 +96,7 @@ export default function PanelControlAdmin() {
     const [historialMetas, setHistorialMetas] = useState([]);
     const [ventasPersonales, setVentasPersonales] = useState([]);
     const [periodo] = useState(periodoQuincenaActual());
+    const [ahora, setAhora] = useState(0);
     const [config, setConfig] = useState({ simbolo_moneda: "$", moneda: "USD" });
     const [cargando, setCargando] = useState(true);
     const [mensaje, setMensaje] = useState("");
@@ -107,6 +108,17 @@ export default function PanelControlAdmin() {
     const felicitacionesMostradas = useRef(new Set());
     const metasSucias = useRef(new Set());
     const cargandoRef = useRef(false);
+    const ahoraCalculado = ahora || new Date(`${periodo.inicio}T12:00:00-05:00`).getTime();
+    const diasRestantesActuales = diasRestantes(periodo, ahoraCalculado);
+
+    useEffect(() => {
+        const actualizacionInicial = window.setTimeout(() => setAhora(Date.now()), 0);
+        const reloj = setInterval(() => setAhora(Date.now()), 60000);
+        return () => {
+            window.clearTimeout(actualizacionInicial);
+            clearInterval(reloj);
+        };
+    }, []);
 
     const cargar = useCallback(async () => {
         if (cargandoRef.current) return;
@@ -212,9 +224,12 @@ export default function PanelControlAdmin() {
     }, [esAdministrador, periodo.inicio, periodo.fin, asesorId]);
 
     useEffect(() => {
-        cargar();
+        const cargaInicial = window.setTimeout(() => { void cargar(); }, 0);
         const id = setInterval(cargar, 15000);
-        return () => clearInterval(id);
+        return () => {
+            window.clearTimeout(cargaInicial);
+            clearInterval(id);
+        };
     }, [cargar]);
 
     const ventasDelDia = useMemo(() => {
@@ -384,14 +399,14 @@ export default function PanelControlAdmin() {
         <div className="executive-goals-card" style={tarjeta}>
             <h3 style={{ marginTop: 0, color: "#245b3a" }}>{esAdministrador ? "🏆 Metas por asesor" : "🏆 Mi meta individual"}</h3>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
-                <div className="executive-period-card" style={{ flex: "1 1 220px", padding: 10, background: "#f7fbf8", borderRadius: 7, color: "#245b3a" }}><strong>Periodo:</strong> {periodo.inicio} al {periodo.fin}<br /><small>Quincena actual · {diasRestantes(periodo)} días restantes · Hora Colombia</small></div>
+                <div className="executive-period-card" style={{ flex: "1 1 220px", padding: 10, background: "#f7fbf8", borderRadius: 7, color: "#245b3a" }}><strong>Periodo:</strong> {periodo.inicio} al {periodo.fin}<br /><small>Quincena actual · {diasRestantesActuales} días restantes · Hora Colombia</small></div>
                 <button type="button" onClick={cargar} style={{ alignSelf: "end", padding: "10px 14px", background: "#245b3a", color: "#fff", border: 0, borderRadius: 7, fontWeight: "bold" }}>Actualizar</button>
             </div>
             {!esAdministrador && <>
-                <ProgresoMetaAsesor fila={filaPersonal} periodo={periodo} config={config} diasPendientes={diasRestantes(periodo)} />
+                <ProgresoMetaAsesor fila={filaPersonal} periodo={periodo} config={config} diasPendientes={diasRestantesActuales} />
                 <InsigniasAsesor ventas={ventasPersonales} fila={filaPersonal} periodo={periodo} config={config} />
             </>}
-            <div style={{ overflowX: "auto" }}><table style={{ width: "100%", minWidth: 820, borderCollapse: "collapse" }}><thead><tr>{["Asesor", "Meta ventas", "Ventas", "% ventas", "Meta recaudo", "Recaudo", "% recaudo", ...(esAdministrador ? ["Acción"] : [])].map((h) => <th key={h} style={{ textAlign: "left", padding: 8, background: "#f7fbf8", color: "#245b3a" }}>{h}</th>)}</tr></thead><tbody>{filas.map((fila) => { const ventasActuales = Number(fila.ventas_actuales || 0); const recaudoActual = Number(fila.recaudo_actual || 0); const pv = porcentaje(ventasActuales, fila.meta_ventas); const pr = porcentaje(recaudoActual, fila.meta_recaudo); const pvReal = porcentajeReal(ventasActuales, fila.meta_ventas); const prReal = porcentajeReal(recaudoActual, fila.meta_recaudo); const diasTranscurridos = Math.max(1, Math.ceil((Date.now() - new Date(`${periodo.inicio}T00:00:00-05:00`).getTime()) / 86400000)); const diasPeriodo = Math.max(1, Math.ceil((new Date(`${periodo.fin}T23:59:59-05:00`).getTime() - new Date(`${periodo.inicio}T00:00:00-05:00`).getTime()) / 86400000)); const proyeccionVentas = Math.round(ventasActuales / Math.min(diasTranscurridos, diasPeriodo) * diasPeriodo); return <tr key={fila.asesor_id} style={{ borderBottom: "1px solid #e5eee8" }}><td style={{ padding: 8, fontWeight: "bold" }}>{fila.asesor_nombre || "Asesor"}</td><td style={{ padding: 8 }}>{esAdministrador ? <input type="number" min="0" step="1" value={fila.meta_ventas ?? ""} aria-label={`Meta de ventas para ${fila.asesor_nombre || "asesor"}`} onChange={(ev) => cambiarMeta(fila.asesor_id, "meta_ventas", ev.target.value)} style={{ ...input, width: 100 }} /> : `${Number(fila.meta_ventas || 0).toLocaleString("es-CO")} ventas`}</td><td style={{ padding: 8 }}>{ventasActuales}</td><td style={{ padding: 8, minWidth: 150 }}><strong style={{ color: progresoColor(pvReal) }}>{pvReal}%</strong><div style={{ height: 7, background: "#e8eee9", borderRadius: 8, marginTop: 5 }}><div style={{ width: `${pv}%`, height: "100%", background: progresoColor(pvReal), borderRadius: 8 }} /></div><small>Proyección: {proyeccionVentas} ventas</small></td><td style={{ padding: 8 }}>{esAdministrador ? <input type="number" min="0" value={fila.meta_recaudo ?? ""} aria-label={`Meta de recaudo para ${fila.asesor_nombre || "asesor"}`} onChange={(ev) => cambiarMeta(fila.asesor_id, "meta_recaudo", ev.target.value)} style={{ ...input, width: 120 }} /> : moneda(fila.meta_recaudo, config.simbolo_moneda, config.moneda)}</td><td style={{ padding: 8 }}>{moneda(recaudoActual, config.simbolo_moneda, config.moneda)}</td><td style={{ padding: 8, minWidth: 120 }}><strong style={{ color: progresoColor(prReal) }}>{prReal}%</strong><div style={{ height: 7, background: "#e8eee9", borderRadius: 8, marginTop: 5 }}><div style={{ width: `${pr}%`, height: "100%", background: progresoColor(prReal), borderRadius: 8 }} /></div></td>{esAdministrador && <td style={{ padding: 8 }}><button type="button" onClick={() => guardarMeta(fila)} style={{ padding: "8px 10px", background: "#b8941f", color: "#fff", border: 0, borderRadius: 6, fontWeight: "bold" }}>Guardar</button></td>}</tr>; })}</tbody></table></div>
+            <div style={{ overflowX: "auto" }}><table style={{ width: "100%", minWidth: 820, borderCollapse: "collapse" }}><thead><tr>{["Asesor", "Meta ventas", "Ventas", "% ventas", "Meta recaudo", "Recaudo", "% recaudo", ...(esAdministrador ? ["Acción"] : [])].map((h) => <th key={h} style={{ textAlign: "left", padding: 8, background: "#f7fbf8", color: "#245b3a" }}>{h}</th>)}</tr></thead><tbody>{filas.map((fila) => { const ventasActuales = Number(fila.ventas_actuales || 0); const recaudoActual = Number(fila.recaudo_actual || 0); const pv = porcentaje(ventasActuales, fila.meta_ventas); const pr = porcentaje(recaudoActual, fila.meta_recaudo); const pvReal = porcentajeReal(ventasActuales, fila.meta_ventas); const prReal = porcentajeReal(recaudoActual, fila.meta_recaudo); const diasTranscurridos = Math.max(1, Math.ceil((ahoraCalculado - new Date(`${periodo.inicio}T00:00:00-05:00`).getTime()) / 86400000)); const diasPeriodo = Math.max(1, Math.ceil((new Date(`${periodo.fin}T23:59:59-05:00`).getTime() - new Date(`${periodo.inicio}T00:00:00-05:00`).getTime()) / 86400000)); const proyeccionVentas = Math.round(ventasActuales / Math.min(diasTranscurridos, diasPeriodo) * diasPeriodo); return <tr key={fila.asesor_id} style={{ borderBottom: "1px solid #e5eee8" }}><td style={{ padding: 8, fontWeight: "bold" }}>{fila.asesor_nombre || "Asesor"}</td><td style={{ padding: 8 }}>{esAdministrador ? <input type="number" min="0" step="1" value={fila.meta_ventas ?? ""} aria-label={`Meta de ventas para ${fila.asesor_nombre || "asesor"}`} onChange={(ev) => cambiarMeta(fila.asesor_id, "meta_ventas", ev.target.value)} style={{ ...input, width: 100 }} /> : `${Number(fila.meta_ventas || 0).toLocaleString("es-CO")} ventas`}</td><td style={{ padding: 8 }}>{ventasActuales}</td><td style={{ padding: 8, minWidth: 150 }}><strong style={{ color: progresoColor(pvReal) }}>{pvReal}%</strong><div style={{ height: 7, background: "#e8eee9", borderRadius: 8, marginTop: 5 }}><div style={{ width: `${pv}%`, height: "100%", background: progresoColor(pvReal), borderRadius: 8 }} /></div><small>Proyección: {proyeccionVentas} ventas</small></td><td style={{ padding: 8 }}>{esAdministrador ? <input type="number" min="0" value={fila.meta_recaudo ?? ""} aria-label={`Meta de recaudo para ${fila.asesor_nombre || "asesor"}`} onChange={(ev) => cambiarMeta(fila.asesor_id, "meta_recaudo", ev.target.value)} style={{ ...input, width: 120 }} /> : moneda(fila.meta_recaudo, config.simbolo_moneda, config.moneda)}</td><td style={{ padding: 8 }}>{moneda(recaudoActual, config.simbolo_moneda, config.moneda)}</td><td style={{ padding: 8, minWidth: 120 }}><strong style={{ color: progresoColor(prReal) }}>{prReal}%</strong><div style={{ height: 7, background: "#e8eee9", borderRadius: 8, marginTop: 5 }}><div style={{ width: `${pr}%`, height: "100%", background: progresoColor(prReal), borderRadius: 8 }} /></div></td>{esAdministrador && <td style={{ padding: 8 }}><button type="button" onClick={() => guardarMeta(fila)} style={{ padding: "8px 10px", background: "#b8941f", color: "#fff", border: 0, borderRadius: 6, fontWeight: "bold" }}>Guardar</button></td>}</tr>; })}</tbody></table></div>
         </div>
         {esAdministrador && <div style={tarjeta} className="goals-history-card">
             <button type="button" className="goals-history-toggle" onClick={() => setHistorialVisible((visible) => !visible)} aria-expanded={historialVisible}>

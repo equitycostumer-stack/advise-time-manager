@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import Login from "./pages/Login";
 import LogoScoreAnimado from "./components/LogoScoreAnimado";
 import CambiarPassword from "./components/CambiarPassword";
-import { useAuth } from "./context/AuthContext";
+import { useAuth } from "./context/useAuth";
 import "./styles/app.css";
 
 import Dashboard from "./components/Dashboard";
@@ -36,7 +36,7 @@ import { obtenerMensajeMotivacionalDelDia } from "./utils/mensajeMotivacionalDel
 // ======================================================
 // CONVERSIÓN ÚNICA DE FECHAS MYSQL -> COLOMBIA
 // ======================================================
-export function convertirFechaColombia(fecha) {
+function convertirFechaColombia(fecha) {
   if (!fecha) return null;
   if (fecha instanceof Date) return fecha;
 
@@ -130,7 +130,7 @@ function App() {
   const [inicioEstado, setInicioEstado] = useState(null);
   const [inicioJornada, setInicioJornada] = useState(null);
   const [resumen, setResumen] = useState(null);
-  const [cargando, setCargando] = useState(true);
+  const [cargando, setCargando] = useState(() => Boolean(localStorage.getItem("token")));
   const [vista, setVista] = useState(() => new URLSearchParams(window.location.search).get("vista") || "principal");
   const [tema, setTema] = useState(() => {
     try {
@@ -139,7 +139,7 @@ function App() {
       return "light";
     }
   });
-  const [tiempoJornadaEnVivo, setTiempoJornadaEnVivo] = useState(0);
+  const [relojEnVivo, setRelojEnVivo] = useState(0);
   const [fechaMensajeDiario, setFechaMensajeDiario] = useState(obtenerFechaHoyBogota);
   const [reconocimientoQuincenalAnterior, setReconocimientoQuincenalAnterior] = useState({ ganadora: null, cargando: true, error: "", periodoLabel: "", visible: false });
   const [notificacionChat, setNotificacionChat] = useState(null);
@@ -262,23 +262,20 @@ function App() {
     return () => window.clearInterval(intervalo);
   }, []);
 
-  useEffect(() => {
-    if (!inicioJornada || String(estado).toUpperCase().includes("SALIDA")) {
-      setTiempoJornadaEnVivo(0);
-      return undefined;
-    }
-
-    const inicio = convertirFechaColombia(inicioJornada);
-    if (!inicio) {
-      setTiempoJornadaEnVivo(0);
-      return undefined;
-    }
-
-    const actualizar = () => setTiempoJornadaEnVivo(Math.max(0, Math.floor((Date.now() - inicio.getTime()) / 1000)));
-    actualizar();
-    const intervalo = setInterval(actualizar, 1000);
-    return () => clearInterval(intervalo);
+  const inicioJornadaEnVivo = useMemo(() => {
+    if (!inicioJornada || String(estado).toUpperCase().includes("SALIDA")) return null;
+    return convertirFechaColombia(inicioJornada);
   }, [inicioJornada, estado]);
+
+  const tiempoJornadaEnVivo = inicioJornadaEnVivo
+    ? Math.max(0, Math.floor((relojEnVivo - inicioJornadaEnVivo.getTime()) / 1000))
+    : 0;
+
+  useEffect(() => {
+    if (!inicioJornadaEnVivo) return undefined;
+    const intervalo = setInterval(() => setRelojEnVivo(Date.now()), 1000);
+    return () => clearInterval(intervalo);
+  }, [inicioJornadaEnVivo]);
 
   // El mismo mensaje se muestra todo el día y cambia al llegar la medianoche de Bogotá.
   const mensaje = useMemo(
@@ -297,36 +294,6 @@ function App() {
     if (!Number.isInteger(asesorId) || asesorId <= 0) return null;
     return asesores.find((item) => Number(item.id) === asesorId)?.foto_data || null;
   }, [asesores, reconocimientoQuincenalAnterior.ganadora?.asesor_id]);
-
-  // Cargar asesores al montar (solo si hay sesión iniciada)
-  useEffect(() => {
-    const actualizarAsesores = () => {
-      if (localStorage.getItem("token")) void cargarAsesores(true);
-    };
-    window.addEventListener("foto-asesor-actualizada", actualizarAsesores);
-    if (localStorage.getItem("token")) {
-      cargarAsesores();
-    } else {
-      setCargando(false);
-    }
-    return () => window.removeEventListener("foto-asesor-actualizada", actualizarAsesores);
-  }, []);
-
-  // Actualizar estado al cambiar el asesor seleccionado
-  useEffect(() => {
-    if (!asesor) {
-      setEstado("Disponible");
-      setInicioEstado(null);
-      setInicioJornada(null);
-      setResumen(null);
-      return;
-    }
-
-    (async () => {
-      await cargarEstado();
-      await cargarResumen();
-    })();
-  }, [asesor]);
 
   // Funciones de API
   async function cargarAsesores(silencioso = false) {
@@ -351,7 +318,22 @@ function App() {
     }
   }
 
-  async function cargarEstado() {
+  // Cargar asesores al montar (solo si hay sesión iniciada)
+  useEffect(() => {
+    const actualizarAsesores = () => {
+      if (localStorage.getItem("token")) void cargarAsesores(true);
+    };
+    window.addEventListener("foto-asesor-actualizada", actualizarAsesores);
+    const cargaInicial = localStorage.getItem("token")
+      ? window.setTimeout(() => { void cargarAsesores(); }, 0)
+      : null;
+    return () => {
+      window.removeEventListener("foto-asesor-actualizada", actualizarAsesores);
+      if (cargaInicial !== null) window.clearTimeout(cargaInicial);
+    };
+  }, []);
+
+  const cargarEstado = useCallback(async () => {
     try {
       const { data } = await api.get(`/movimientos/estado/${asesor}`);
 
@@ -386,9 +368,9 @@ function App() {
       setInicioEstado(null);
       setInicioJornada(null);
     }
-  }
+  }, [asesor]);
 
-  async function cargarResumen() {
+  const cargarResumen = useCallback(async () => {
     try {
       const respuesta = await api.get(`/movimientos/resumen/${asesor}`);
       const resumenRecibido = respuesta.data.data || null;
@@ -408,7 +390,26 @@ function App() {
       setInicioEstado(null);
       setInicioJornada(null);
     }
-  }
+  }, [asesor]);
+
+  const cambiarAsesor = useCallback((nuevoAsesor) => {
+    setAsesor(nuevoAsesor);
+    if (!nuevoAsesor) {
+      setEstado("Disponible");
+      setInicioEstado(null);
+      setInicioJornada(null);
+      setResumen(null);
+    }
+  }, []);
+
+  // Actualizar estado al cambiar el asesor seleccionado.
+  useEffect(() => {
+    if (!asesor) return;
+    (async () => {
+      await cargarEstado();
+      await cargarResumen();
+    })();
+  }, [asesor, cargarEstado, cargarResumen]);
 
   function irASeccion(id) {
     const desplazarse = () => {
@@ -653,7 +654,7 @@ function App() {
                 </div>
                 <div className="person-card-content">
                   <div className="person-card-label">Asesores</div>
-                  <AdvisorSelect asesores={asesores} asesor={asesor} setAsesor={setAsesor} />
+                  <AdvisorSelect asesores={asesores} asesor={asesor} setAsesor={cambiarAsesor} />
                   {asesorSeleccionado?.nombre && <div className="advisor-current-name">{asesorSeleccionado.nombre}</div>}
                   <small><span className="advisor-online-dot" aria-hidden="true">●</span>En línea</small>
                 </div>

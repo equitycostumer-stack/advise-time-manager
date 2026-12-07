@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import api from "../services/api";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 import RankingPodium from "./RankingPodium";
 import VentasChart from "./VentasChart";
 import ActivityTimeline from "./ActivityTimeline";
@@ -88,7 +88,7 @@ export default function VentasDashboard({
     // CARGAR DATOS
     // ======================================================
 
-    async function cargarVentas({ manual = false } = {}) {
+    const cargarVentas = useCallback(async ({ manual = false } = {}) => {
 
         if (manual) setActualizandoPanel(true);
 
@@ -131,18 +131,18 @@ export default function VentasDashboard({
             if (manual) setActualizandoPanel(false);
         }
 
-    }
+    }, []);
 
-    function obtenerFechasRanking() {
+    const obtenerFechasRanking = useCallback(() => {
         const [anio, mes] = mesRanking.split("-").map(Number);
         if (!anio || !mes) return null;
         const ultimoDia = new Date(anio, mes, 0).getDate();
         return quincenaRanking === "1"
             ? { desde: `${mesRanking}-01`, hasta: `${mesRanking}-15` }
             : { desde: `${mesRanking}-16`, hasta: `${mesRanking}-${String(ultimoDia).padStart(2, "0")}` };
-    }
+    }, [mesRanking, quincenaRanking]);
 
-    async function cargarRankingQuincenal() {
+    const cargarRankingQuincenal = useCallback(async () => {
         const fechas = obtenerFechasRanking();
         if (!fechas) return;
         setCargandoRanking(true);
@@ -155,7 +155,7 @@ export default function VentasDashboard({
         } finally {
             setCargandoRanking(false);
         }
-    }
+    }, [obtenerFechasRanking]);
 
     async function actualizarPanel() {
         setRevisionGrafica((revision) => revision + 1);
@@ -206,18 +206,19 @@ export default function VentasDashboard({
     }
 
     useEffect(() => {
-
-        cargarVentas();
-        cargarRankingQuincenal();
-
+        const cargaInicial = window.setTimeout(() => {
+            void cargarVentas();
+            void cargarRankingQuincenal();
+        }, 0);
         const intervalo = setInterval(() => {
-            cargarVentas();
-            cargarRankingQuincenal();
+            void cargarVentas();
+            void cargarRankingQuincenal();
         }, 5000);
-
-        return () => clearInterval(intervalo);
-
-    }, [mesRanking, quincenaRanking]);
+        return () => {
+            window.clearTimeout(cargaInicial);
+            clearInterval(intervalo);
+        };
+    }, [cargarVentas, cargarRankingQuincenal]);
 
     useEffect(() => {
         const actualizarDespuesDeVenta = () => {
@@ -227,7 +228,7 @@ export default function VentasDashboard({
         };
         window.addEventListener("venta-registrada", actualizarDespuesDeVenta);
         return () => window.removeEventListener("venta-registrada", actualizarDespuesDeVenta);
-    }, [mesRanking, quincenaRanking]);
+    }, [cargarVentas, cargarRankingQuincenal]);
 
     // ======================================================
     // FORMATO DE MONEDA

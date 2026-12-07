@@ -1,32 +1,29 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import api from "../services/api";
 
 export default function Dashboard() {
 
     const [asesores, setAsesores] = useState([]);
-    const [, setAhora] = useState(Date.now());
+    const [ahora, setAhora] = useState(0);
 
     // ==========================================
     // ACTUALIZA EL RELOJ CADA SEGUNDO
     // ==========================================
 
     useEffect(() => {
-
-        const reloj = setInterval(() => {
-
-            setAhora(Date.now());
-
-        }, 1000);
-
-        return () => clearInterval(reloj);
-
+        const actualizacionInicial = window.setTimeout(() => setAhora(Date.now()), 0);
+        const reloj = setInterval(() => setAhora(Date.now()), 1000);
+        return () => {
+            window.clearTimeout(actualizacionInicial);
+            clearInterval(reloj);
+        };
     }, []);
 
     // ==========================================
     // CARGAR DASHBOARD
     // ==========================================
 
-    async function cargarDashboard() {
+    const cargarDashboard = useCallback(async () => {
 
         try {
 
@@ -40,21 +37,20 @@ export default function Dashboard() {
 
         }
 
-    }
+    }, []);
 
     // ==========================================
     // ACTUALIZA DATOS CADA 5 SEGUNDOS
     // ==========================================
 
     useEffect(() => {
-
-        cargarDashboard();
-
-        const intervalo = setInterval(cargarDashboard, 5000);
-
-        return () => clearInterval(intervalo);
-
-    }, []);
+        const cargaInicial = window.setTimeout(() => { void cargarDashboard(); }, 0);
+        const intervalo = setInterval(() => { void cargarDashboard(); }, 5000);
+        return () => {
+            window.clearTimeout(cargaInicial);
+            clearInterval(intervalo);
+        };
+    }, [cargarDashboard]);
 
     // ==========================================
     // CALCULAR TIEMPO EN ESTADO
@@ -75,9 +71,9 @@ export default function Dashboard() {
 
         }
 
-        const segundos = Math.floor(
-            (Date.now() - new Date(inicio).getTime()) / 1000
-        );
+        const segundos = ahora
+            ? Math.max(0, Math.floor((ahora - new Date(inicio).getTime()) / 1000))
+            : 0;
 
         const horas = Math.floor(segundos / 3600);
         const minutos = Math.floor((segundos % 3600) / 60);

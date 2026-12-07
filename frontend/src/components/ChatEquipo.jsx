@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import api from "../services/api";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 
 const MAX_CARACTERES = 1000;
 const MAX_TAMANO_ADJUNTO = 5 * 1024 * 1024;

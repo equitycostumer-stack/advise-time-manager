@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import api from "../services/api";
 import { FelicitacionToast } from "./ReconocimientoToast";
 
@@ -30,7 +30,8 @@ export default function RegistrosDiarios({ asesores = [], asesorActual = null, e
     const [fecha, setFecha] = useState(hoy);
     const [fechaDesde, setFechaDesde] = useState(hoy);
     const [fechaHasta, setFechaHasta] = useState(hoy);
-    const [asesorId, setAsesorId] = useState(asesorInicial);
+    const [asesorIdManual, setAsesorId] = useState(asesorInicial);
+    const asesorId = esAdministrador ? asesorIdManual : String(asesorActual?.id || "");
     const [datosCantidad, setDatosCantidad] = useState("0");
     const [datosIds, setDatosIds] = useState("");
     const [analisisCantidad, setAnalisisCantidad] = useState("0");
@@ -42,10 +43,6 @@ export default function RegistrosDiarios({ asesores = [], asesorActual = null, e
     const [descargandoWord, setDescargandoWord] = useState(false);
     const [mensajeWord, setMensajeWord] = useState("");
     const [felicitacion, setFelicitacion] = useState({ visible: false, nombre: "asesora", mensaje: "Tu trabajo de hoy suma al resultado del equipo." });
-
-    useEffect(() => {
-        if (!esAdministrador && asesorActual?.id) setAsesorId(String(asesorActual.id));
-    }, [esAdministrador, asesorActual?.id]);
 
     const asesorSeleccionado = useMemo(
         () => asesores.find((item) => String(item.id) === String(asesorId)),

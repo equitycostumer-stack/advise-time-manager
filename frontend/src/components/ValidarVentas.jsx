@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import api from "../services/api";
 
 function fechaHoy() { return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Bogota" }).format(new Date()); }
@@ -15,25 +15,37 @@ export default function ValidarVentas() {
     const [editando, setEditando] = useState(null);
     const [cargando, setCargando] = useState(false);
     const [mensaje, setMensaje] = useState("");
+    const filtrosRef = useRef(filtros);
 
-    async function cargarAsesores() {
+    useEffect(() => {
+        filtrosRef.current = filtros;
+    }, [filtros]);
+
+    const cargarAsesores = useCallback(async () => {
         try { const { data } = await api.get("/asesores"); setAsesores(Array.isArray(data) ? data : data?.data || []); }
         catch (error) { setMensaje(error.response?.data?.mensaje || "No fue posible cargar los asesores."); }
-    }
+    }, []);
 
-    async function consultar() {
+    const consultar = useCallback(async () => {
+        const filtrosActuales = filtrosRef.current;
         setCargando(true); setMensaje("");
         try {
-            const params = new URLSearchParams({ fecha_desde: filtros.desde, fecha_hasta: filtros.hasta, estado: filtros.estado });
-            if (filtros.asesorId) params.set("asesor_id", filtros.asesorId);
-            if (filtros.clienteId.trim()) params.set("cliente_id", filtros.clienteId.trim());
+            const params = new URLSearchParams({ fecha_desde: filtrosActuales.desde, fecha_hasta: filtrosActuales.hasta, estado: filtrosActuales.estado });
+            if (filtrosActuales.asesorId) params.set("asesor_id", filtrosActuales.asesorId);
+            if (filtrosActuales.clienteId.trim()) params.set("cliente_id", filtrosActuales.clienteId.trim());
             const { data } = await api.get(`/ventas/admin/validacion?${params.toString()}`);
             setVentas(data?.data || []);
         } catch (error) { setVentas([]); setMensaje(error.response?.data?.mensaje || "No fue posible consultar las ventas."); }
         finally { setCargando(false); }
-    }
+    }, []);
 
-    useEffect(() => { cargarAsesores(); consultar(); }, []);
+    useEffect(() => {
+        const cargaInicial = window.setTimeout(() => {
+            void cargarAsesores();
+            void consultar();
+        }, 0);
+        return () => window.clearTimeout(cargaInicial);
+    }, [cargarAsesores, consultar]);
 
     function iniciarEdicion(venta) { setEditando({ ...venta, valor: String(venta.valor ?? ""), recaudo: String(venta.recaudo ?? ""), motivo: "" }); }
     function cambiarEdicion(campo, valor) { setEditando((actual) => ({ ...actual, [campo]: valor })); }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import logo from "../assets/Logo.png";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 import NotificacionesBell from "./NotificacionesBell";
 import api from "../services/api";
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 
 export default function AdvisorSelect({ asesores = [], asesor, setAsesor }) {
     const { usuario } = useAuth();

@@ -1,6 +1,5 @@
-import { createContext, useContext, useState } from "react";
-
-const AppContext = createContext();
+import { useState } from "react";
+import AppContext from "./appContextStore";
 
 export function AppProvider({ children }) {
 
@@ -35,11 +34,5 @@ export function AppProvider({ children }) {
     </AppContext.Provider>
 
   );
-
-}
-
-export function useApp(){
-
-    return useContext(AppContext);
 
 }

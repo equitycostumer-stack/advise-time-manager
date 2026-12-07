@@ -60,8 +60,12 @@ export default function WorkTimer({
     inicioJornada
 }) {
 
-    const [segundos, setSegundos] =
-        useState(0);
+    const claveInicio = inicioJornada ? String(inicioJornada) : "";
+    const [reloj, setReloj] = useState({ claveInicio: "", ahora: 0 });
+    const inicioCalculado = convertirFechaColombia(inicioJornada);
+    const segundos = inicioCalculado && reloj.claveInicio === claveInicio
+        ? Math.max(0, Math.floor((reloj.ahora - inicioCalculado.getTime()) / 1000))
+        : 0;
 
     // ==================================================
     // FORMATO
@@ -107,9 +111,6 @@ export default function WorkTimer({
     useEffect(() => {
 
         if (!inicioJornada) {
-
-            setSegundos(0);
-
             return;
 
         }
@@ -126,8 +127,6 @@ export default function WorkTimer({
                 inicioJornada
             );
 
-            setSegundos(0);
-
             return;
 
         }
@@ -137,30 +136,8 @@ export default function WorkTimer({
             inicio.toISOString()
         );
 
-        const actualizarTiempo =
-            () => {
-
-                const ahora =
-                    new Date();
-
-                const diferencia =
-                    Math.floor(
-                        (
-                            ahora.getTime() -
-                            inicio.getTime()
-                        ) / 1000
-                    );
-
-                setSegundos(
-                    Math.max(
-                        diferencia,
-                        0
-                    )
-                );
-
-            };
-
-        actualizarTiempo();
+        const actualizarTiempo = () => setReloj({ claveInicio, ahora: Date.now() });
+        const actualizacionInicial = window.setTimeout(actualizarTiempo, 0);
 
         const intervalo =
             setInterval(
@@ -170,13 +147,15 @@ export default function WorkTimer({
 
         return () => {
 
+            window.clearTimeout(actualizacionInicial);
+
             clearInterval(
                 intervalo
             );
 
         };
 
-    }, [inicioJornada]);
+    }, [inicioJornada, claveInicio]);
 
     // ==================================================
     // NO MOSTRAR

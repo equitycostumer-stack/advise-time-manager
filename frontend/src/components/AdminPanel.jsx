@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import api from "../services/api";
 
 function hoyColombia() {
@@ -21,6 +21,21 @@ function descargarCSV(nombre, filas) {
     URL.revokeObjectURL(enlace.href);
 }
 
+async function obtenerDatos(desde, hasta, asesorFiltro) {
+    const query = `desde=${desde}&hasta=${hasta}`;
+    const resumen = await api.get(`/admin/resumen?${query}`);
+    let movimientos = [];
+    let error = "";
+    try {
+        const movimientosRes = await api.get(`/admin/movimientos?${query}${asesorFiltro ? `&asesor_id=${asesorFiltro}` : ""}`);
+        movimientos = movimientosRes.data?.data || [];
+    } catch (movimientosError) {
+        console.warn("La ruta de movimientos administrativos aún no está desplegada:", movimientosError);
+        error = "El resumen está disponible. Falta desplegar la ruta de movimientos del backend para habilitar correcciones.";
+    }
+    return { datos: resumen.data?.data || {}, movimientos, error };
+}
+
 const card = { background: "#fff", border: "1px solid #dcebe2", borderRadius: 12, padding: 16 };
 const button = { border: "none", borderRadius: 10, padding: "10px 14px", cursor: "pointer", fontWeight: 800, boxShadow: "0 7px 16px rgba(35,79,53,.14)", transition: "transform .2s ease, box-shadow .2s ease" };
 const input = { padding: 8, border: "1px solid #ccd8d0", borderRadius: 7, width: "100%", boxSizing: "border-box" };
@@ -29,32 +44,43 @@ export default function AdminPanel() {
     const [desde, setDesde] = useState(hoyColombia());
     const [hasta, setHasta] = useState(hoyColombia());
     const [asesorFiltro, setAsesorFiltro] = useState("");
+    const filtrosIniciales = useRef({ desde, hasta, asesorFiltro });
     const [datos, setDatos] = useState({ asesores: [], asistencia: [], alertas: [], auditoria: [], productividad: {} });
     const [movimientos, setMovimientos] = useState([]);
-    const [cargando, setCargando] = useState(false);
+    const [cargando, setCargando] = useState(true);
     const [error, setError] = useState("");
 
-    async function cargar() {
+    const cargar = useCallback(async () => {
         if (desde > hasta) return setError("La fecha inicial no puede ser posterior a la fecha final.");
         setCargando(true); setError("");
         try {
-            const query = `desde=${desde}&hasta=${hasta}`;
-            const resumen = await api.get(`/admin/resumen?${query}`);
-            setDatos(resumen.data?.data || {});
-            try {
-                const movimientosRes = await api.get(`/admin/movimientos?${query}${asesorFiltro ? `&asesor_id=${asesorFiltro}` : ""}`);
-                setMovimientos(movimientosRes.data?.data || []);
-            } catch (movimientosError) {
-                console.warn("La ruta de movimientos administrativos aún no está desplegada:", movimientosError);
-                setMovimientos([]);
-                setError("El resumen está disponible. Falta desplegar la ruta de movimientos del backend para habilitar correcciones.");
-            }
+            const resultado = await obtenerDatos(desde, hasta, asesorFiltro);
+            setDatos(resultado.datos);
+            setMovimientos(resultado.movimientos);
+            setError(resultado.error);
         } catch (e) {
             setError(e.response?.data?.mensaje || "No fue posible cargar el panel administrativo.");
         } finally { setCargando(false); }
-    }
+    }, [desde, hasta, asesorFiltro]);
 
-    useEffect(() => { cargar(); }, []);
+    useEffect(() => {
+        let vigente = true;
+        const { desde: desdeInicial, hasta: hastaInicial, asesorFiltro: asesorInicial } = filtrosIniciales.current;
+        obtenerDatos(desdeInicial, hastaInicial, asesorInicial)
+            .then((resultado) => {
+                if (!vigente) return;
+                setDatos(resultado.datos);
+                setMovimientos(resultado.movimientos);
+                setError(resultado.error);
+            })
+            .catch((e) => {
+                if (vigente) setError(e.response?.data?.mensaje || "No fue posible cargar el panel administrativo.");
+            })
+            .finally(() => {
+                if (vigente) setCargando(false);
+            });
+        return () => { vigente = false; };
+    }, []);
 
     const asesoresActivos = useMemo(() => (datos.asesores || []).filter((a) => a.activo), [datos.asesores]);
     const alertaAlta = (datos.alertas || []).filter((a) => a.tipo === "JORNADA_ANTERIOR").length;

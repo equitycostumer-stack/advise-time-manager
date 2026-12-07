@@ -39,22 +39,31 @@ export default function Buttons({
     const [comentarioPausa, setComentarioPausa] = useState("");
     const [enviandoPausa, setEnviandoPausa] = useState(false);
     const [finalizandoPausa, setFinalizandoPausa] = useState(false);
-    const [pausaActivaId, setPausaActivaId] = useState(null);
+    const [pausaActiva, setPausaActiva] = useState({ asesor: null, id: null });
 
     useEffect(() => {
         if (!asesor) {
-            setPausaActivaId(null);
             return;
         }
 
+        let vigente = true;
+
         api.get(`/incidencias/pausa/activa/${asesor}`)
             .then(({ data }) => {
-                setPausaActivaId(data?.pausa?.id || null);
+                if (vigente) {
+                    setPausaActiva({ asesor, id: data?.pausa?.id || null });
+                }
             })
             .catch((error) => {
                 console.error("Error consultando pausa activa:", error);
             });
+
+        return () => {
+            vigente = false;
+        };
     }, [asesor]);
+
+    const pausaActivaId = pausaActiva.asesor === asesor ? pausaActiva.id : null;
 
 
     // ======================================================
@@ -230,7 +239,7 @@ export default function Buttons({
                 comentario: comentarioPausa
             });
 
-            setPausaActivaId(data?.id || null);
+            setPausaActiva({ asesor, id: data?.id || null });
             window.dispatchEvent(new Event("datos-actualizados"));
             if (typeof onMovimientoRegistrado === "function") {
                 try {
@@ -276,7 +285,7 @@ export default function Buttons({
 
             await api.put(`/incidencias/pausa/${pausaActivaId}/fin`);
 
-            setPausaActivaId(null);
+            setPausaActiva({ asesor, id: null });
             window.dispatchEvent(new Event("datos-actualizados"));
             if (typeof onMovimientoRegistrado === "function") {
                 try {

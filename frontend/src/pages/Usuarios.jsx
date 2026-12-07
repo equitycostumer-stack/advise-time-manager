@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import api from "../services/api";
 
 const inicial = { usuario: "", email: "", telefono: "", rol: "ASESOR", asesor_id: "", password: "" };
@@ -57,7 +57,7 @@ export default function Usuarios() {
     const [mensaje, setMensaje] = useState("");
     const [error, setError] = useState("");
 
-    async function cargar() {
+    const cargar = useCallback(async () => {
         setCargando(true); setError("");
         try {
             const [usuariosRes, asesoresRes] = await Promise.all([api.get("/usuarios"), api.get("/asesores/administracion")]);
@@ -66,8 +66,11 @@ export default function Usuarios() {
             setAsesores(Array.isArray(lista) ? lista : []);
         } catch (e) { setError(e.response?.data?.mensaje || "No fue posible cargar los usuarios."); }
         finally { setCargando(false); }
-    }
-    useEffect(() => { cargar(); }, []);
+    }, []);
+    useEffect(() => {
+        const cargaInicial = window.setTimeout(() => { void cargar(); }, 0);
+        return () => window.clearTimeout(cargaInicial);
+    }, [cargar]);
 
     const filtrados = useMemo(() => {
         const texto = busqueda.trim().toLowerCase();

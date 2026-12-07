@@ -1,7 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import AuthContext from "./authContextStore";
 import api from "../services/api";
 
-const AuthContext = createContext();
 const RENOVAR_CADA_MS = 15 * 60 * 1000;
 
 function tokenExpiraPronto(token) {
@@ -42,11 +42,12 @@ export function AuthProvider({ children }) {
 
     useEffect(() => {
         if (!usuario) return undefined;
-        renovarSesion();
+        const renovacionInicial = window.setTimeout(() => { void renovarSesion(); }, 0);
         const id = window.setInterval(renovarSesion, RENOVAR_CADA_MS);
         const alVolver = () => renovarSesion();
         window.addEventListener("focus", alVolver);
         return () => {
+            window.clearTimeout(renovacionInicial);
             window.clearInterval(id);
             window.removeEventListener("focus", alVolver);
         };
@@ -73,8 +74,4 @@ export function AuthProvider({ children }) {
             {children}
         </AuthContext.Provider>
     );
-}
-
-export function useAuth() {
-    return useContext(AuthContext);
 }

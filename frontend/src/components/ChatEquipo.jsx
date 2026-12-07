@@ -7,6 +7,13 @@ const MAX_TAMANO_ADJUNTO = 5 * 1024 * 1024;
 const INTERVALO_ACTUALIZACION_MS = 5000;
 const EXTENSIONES_DOCUMENTO = new Set(["pdf", "doc", "docx", "xls", "xlsx", "csv", "txt", "ppt", "pptx", "odt", "ods", "rtf"]);
 const ACEPTAR_DOCUMENTOS = ".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.ppt,.pptx,.odt,.ods,.rtf";
+const EMOJIS_CHAT = ["😀", "😃", "😊", "😉", "😍", "🥰", "😂", "🤣", "😅", "🤗", "😎", "🥳", "🙏", "👏", "🙌", "💪", "🔥", "✨", "⭐", "🌟", "🏆", "💚", "❤️", "💰", "💵", "📞", "🤝", "✅", "🎉", "🚀", "🌈", "💯"];
+
+function limitarTexto(texto) {
+  const limitado = String(texto || "").slice(0, MAX_CARACTERES);
+  const ultimoCodigo = limitado.charCodeAt(limitado.length - 1);
+  return ultimoCodigo >= 0xd800 && ultimoCodigo <= 0xdbff ? limitado.slice(0, -1) : limitado;
+}
 
 function formatearFechaHora(valor) {
   const fecha = new Date(valor);
@@ -80,6 +87,7 @@ export default function ChatEquipo({ asesores = [] }) {
   const { usuario } = useAuth();
   const [mensajes, setMensajes] = useState([]);
   const [texto, setTexto] = useState("");
+  const [selectorEmojisAbierto, setSelectorEmojisAbierto] = useState(false);
   const [archivo, setArchivo] = useState(null);
   const [cargando, setCargando] = useState(true);
   const [enviando, setEnviando] = useState(false);
@@ -88,6 +96,7 @@ export default function ChatEquipo({ asesores = [] }) {
   const [descargandoId, setDescargandoId] = useState(null);
   const [error, setError] = useState("");
   const contenedorMensajes = useRef(null);
+  const entradaMensaje = useRef(null);
   const entradaArchivo = useRef(null);
   const seguirAlFinal = useRef(true);
   const esAdministrador = String(usuario?.rol || "").toUpperCase() === "ADMINISTRADOR";
@@ -174,6 +183,7 @@ export default function ChatEquipo({ asesores = [] }) {
       const creado = respuesta.data?.data;
       setTexto("");
       setArchivo(null);
+      setSelectorEmojisAbierto(false);
       seguirAlFinal.current = true;
       if (creado) {
         setMensajes((actuales) => {
@@ -253,6 +263,21 @@ export default function ChatEquipo({ asesores = [] }) {
       evento.preventDefault();
       evento.currentTarget.form?.requestSubmit();
     }
+  }
+
+  function insertarEmoji(emoji) {
+    const campo = entradaMensaje.current;
+    const desde = campo?.selectionStart ?? texto.length;
+    const hasta = campo?.selectionEnd ?? texto.length;
+    const nuevoTexto = limitarTexto(`${texto.slice(0, desde)}${emoji}${texto.slice(hasta)}`);
+    setTexto(nuevoTexto);
+    setSelectorEmojisAbierto(false);
+    window.requestAnimationFrame(() => {
+      if (!campo) return;
+      campo.focus();
+      const posicion = Math.min(desde + emoji.length, nuevoTexto.length);
+      campo.setSelectionRange(posicion, posicion);
+    });
   }
 
   return (
@@ -367,9 +392,10 @@ export default function ChatEquipo({ asesores = [] }) {
         <form className="team-chat__form" onSubmit={enviarMensaje}>
           <label className="team-chat__sr-only" htmlFor="team-chat-message">Escribe un mensaje para el equipo</label>
           <textarea
+            ref={entradaMensaje}
             id="team-chat-message"
             value={texto}
-            onChange={(evento) => setTexto(evento.target.value.slice(0, MAX_CARACTERES))}
+            onChange={(evento) => setTexto(limitarTexto(evento.target.value))}
             onKeyDown={enviarConEnter}
             maxLength={MAX_CARACTERES}
             rows={2}
@@ -377,6 +403,16 @@ export default function ChatEquipo({ asesores = [] }) {
             disabled={enviando}
           />
           <div className="team-chat__attachment-row">
+            <button
+              type="button"
+              className="team-chat__emoji-toggle"
+              onClick={() => setSelectorEmojisAbierto((abierto) => !abierto)}
+              disabled={enviando}
+              aria-expanded={selectorEmojisAbierto}
+              aria-controls="team-chat-emojis"
+            >
+              😀 Emojis
+            </button>
             <label className={`team-chat__attachment-picker${enviando ? " is-disabled" : ""}`}>
               📎 Adjuntar documento
               <input
@@ -395,6 +431,15 @@ export default function ChatEquipo({ asesores = [] }) {
               </span>
             ) : <small>PDF, Office, CSV o TXT · máximo 5 MB</small>}
           </div>
+          {selectorEmojisAbierto && (
+            <div id="team-chat-emojis" className="team-chat__emoji-picker" role="group" aria-label="Selecciona un emoji">
+              {EMOJIS_CHAT.map((emoji) => (
+                <button key={emoji} type="button" onClick={() => insertarEmoji(emoji)} aria-label={`Insertar emoji ${emoji}`} title={`Insertar ${emoji}`}>
+                  {emoji}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="team-chat__form-footer">
             <small>Enter para enviar · Shift+Enter para nueva línea · {texto.length}/{MAX_CARACTERES}</small>
             <button type="submit" disabled={(!texto.trim() && !archivo) || enviando}>

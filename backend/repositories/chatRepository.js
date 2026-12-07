@@ -50,6 +50,17 @@ class ChatRepository {
         const resultado = await db.query("DELETE FROM public.chat_mensajes");
         return Number(resultado.rowCount || 0);
     }
+
+    async eliminarMensaje(id, usuarioId, esAdministrador) {
+        await asegurarTablaChatMensajes();
+        const resultado = await db.query(`
+            DELETE FROM public.chat_mensajes
+            WHERE id = $1
+              AND ($3::boolean OR usuario_id = $2)
+            RETURNING id, usuario_id
+        `, [id, usuarioId, Boolean(esAdministrador)]);
+        return resultado.rows?.[0] || null;
+    }
 }
 
 module.exports = new ChatRepository();

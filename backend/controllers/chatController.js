@@ -177,4 +177,28 @@ async function eliminarTodosMensajes(req, res) {
     }
 }
 
-module.exports = { listarMensajes, crearMensaje, descargarAdjunto, eliminarTodosMensajes };
+module.exports = { listarMensajes, crearMensaje, descargarAdjunto, eliminarMensaje, eliminarTodosMensajes };
+
+async function eliminarMensaje(req, res) {
+    const id = Number(req.params.id);
+    if (!Number.isSafeInteger(id) || id <= 0) {
+        return res.status(400).json({ ok: false, mensaje: "El identificador del mensaje no es válido." });
+    }
+
+    const usuarioId = Number(req.usuario?.id);
+    if (!Number.isSafeInteger(usuarioId) || usuarioId <= 0) {
+        return res.status(401).json({ ok: false, mensaje: "La sesión no identifica a un usuario válido." });
+    }
+    const esAdministrador = String(req.usuario?.rol || "").trim().toUpperCase() === "ADMINISTRADOR";
+
+    try {
+        const eliminado = await chatRepository.eliminarMensaje(id, usuarioId, esAdministrador);
+        if (!eliminado) {
+            return res.status(404).json({ ok: false, mensaje: "No se encontró el mensaje o no tienes permiso para eliminarlo." });
+        }
+        return res.status(200).json({ ok: true, id: eliminado.id, mensaje: "Mensaje eliminado para todos." });
+    } catch (error) {
+        console.error("Error eliminando mensaje del chat:", error.code || error.message);
+        return res.status(500).json({ ok: false, mensaje: "No fue posible eliminar el mensaje." });
+    }
+}

@@ -7,6 +7,7 @@ router.use(verificarToken);
 router.get("/mensajes", chatController.listarMensajes);
 router.get("/mensajes/:id/adjunto", chatController.descargarAdjunto);
 router.post("/mensajes", chatController.crearMensaje);
+router.delete("/mensajes/:id", chatController.eliminarMensaje);
 router.delete("/mensajes", chatController.eliminarTodosMensajes);
 
 module.exports = router;

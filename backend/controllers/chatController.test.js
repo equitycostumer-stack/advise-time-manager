@@ -2,6 +2,7 @@ jest.mock("../repositories/chatRepository", () => ({
     listarMensajesRecientes: jest.fn(),
     crearMensaje: jest.fn(),
     obtenerAdjunto: jest.fn(),
+    eliminarMensaje: jest.fn(),
     eliminarTodosMensajes: jest.fn()
 }));
 
@@ -157,4 +158,45 @@ test("permite al administrador vaciar el chat completo", async () => {
         eliminados: 8,
         mensaje: "Se eliminaron 8 mensajes del chat."
     });
+});
+
+test("permite a una asesora eliminar su propio mensaje para todos", async () => {
+    chatRepository.eliminarMensaje.mockResolvedValue({ id: "31", usuario_id: 7 });
+    const respuesta = crearRespuesta();
+
+    await chatController.eliminarMensaje({ params: { id: "31" }, usuario: { id: 7, rol: "ASESOR" } }, respuesta);
+
+    expect(chatRepository.eliminarMensaje).toHaveBeenCalledWith(31, 7, false);
+    expect(respuesta.status).toHaveBeenCalledWith(200);
+    expect(respuesta.json).toHaveBeenCalledWith({ ok: true, id: "31", mensaje: "Mensaje eliminado para todos." });
+});
+
+test("permite a administración eliminar el mensaje de otro usuario", async () => {
+    chatRepository.eliminarMensaje.mockResolvedValue({ id: "32", usuario_id: 7 });
+    const respuesta = crearRespuesta();
+
+    await chatController.eliminarMensaje({ params: { id: "32" }, usuario: { id: 1, rol: "ADMINISTRADOR" } }, respuesta);
+
+    expect(chatRepository.eliminarMensaje).toHaveBeenCalledWith(32, 1, true);
+    expect(respuesta.status).toHaveBeenCalledWith(200);
+});
+
+test("no permite a una asesora borrar el mensaje de otra", async () => {
+    chatRepository.eliminarMensaje.mockResolvedValue(null);
+    const respuesta = crearRespuesta();
+
+    await chatController.eliminarMensaje({ params: { id: "33" }, usuario: { id: 8, rol: "ASESOR" } }, respuesta);
+
+    expect(chatRepository.eliminarMensaje).toHaveBeenCalledWith(33, 8, false);
+    expect(respuesta.status).toHaveBeenCalledWith(404);
+    expect(respuesta.json).toHaveBeenCalledWith(expect.objectContaining({ ok: false }));
+});
+
+test("rechaza un identificador inválido para borrar un mensaje", async () => {
+    const respuesta = crearRespuesta();
+
+    await chatController.eliminarMensaje({ params: { id: "no-es-numero" }, usuario: { id: 7, rol: "ASESOR" } }, respuesta);
+
+    expect(respuesta.status).toHaveBeenCalledWith(400);
+    expect(chatRepository.eliminarMensaje).not.toHaveBeenCalled();
 });

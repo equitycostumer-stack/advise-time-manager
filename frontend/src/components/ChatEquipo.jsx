@@ -84,6 +84,7 @@ export default function ChatEquipo({ asesores = [] }) {
   const [cargando, setCargando] = useState(true);
   const [enviando, setEnviando] = useState(false);
   const [limpiando, setLimpiando] = useState(false);
+  const [eliminandoId, setEliminandoId] = useState(null);
   const [descargandoId, setDescargandoId] = useState(null);
   const [error, setError] = useState("");
   const contenedorMensajes = useRef(null);
@@ -211,7 +212,7 @@ export default function ChatEquipo({ asesores = [] }) {
   }
 
   async function vaciarChat() {
-    if (!esAdministrador || limpiando) return;
+    if (!esAdministrador || limpiando || eliminandoId) return;
     const confirmado = window.confirm("¿Vaciar el chat para todos? Se eliminarán permanentemente todos los mensajes y documentos adjuntos.");
     if (!confirmado) return;
 
@@ -225,6 +226,25 @@ export default function ChatEquipo({ asesores = [] }) {
       setError(errorEliminacion.response?.data?.mensaje || "No fue posible vaciar el chat.");
     } finally {
       setLimpiando(false);
+    }
+  }
+
+  async function eliminarMensaje(mensaje) {
+    const esPropio = String(mensaje.usuario_id) === String(usuario?.id);
+    if (limpiando || eliminandoId || (!esAdministrador && !esPropio)) return;
+    const confirmado = window.confirm("¿Eliminar solo este mensaje para todos? Si tiene un documento adjunto, también se eliminará. Esta acción no se puede deshacer.");
+    if (!confirmado) return;
+
+    const id = String(mensaje.id);
+    setEliminandoId(id);
+    setError("");
+    try {
+      await api.delete(`/chat/mensajes/${id}`);
+      setMensajes((actuales) => actuales.filter((item) => String(item.id) !== id));
+    } catch (errorEliminacion) {
+      setError(errorEliminacion.response?.data?.mensaje || "No fue posible eliminar el mensaje.");
+    } finally {
+      setEliminandoId(null);
     }
   }
 
@@ -246,7 +266,7 @@ export default function ChatEquipo({ asesores = [] }) {
         <div className="team-chat__header-actions">
           <span className="team-chat__status"><span aria-hidden="true" /> Grupo general</span>
           {esAdministrador && (
-            <button type="button" className="team-chat__admin-clear" onClick={vaciarChat} disabled={limpiando || mensajes.length === 0}>
+            <button type="button" className="team-chat__admin-clear" onClick={vaciarChat} disabled={limpiando || Boolean(eliminandoId) || mensajes.length === 0}>
               {limpiando ? "Vaciando…" : "🗑 Vaciar chat para todos"}
             </button>
           )}
@@ -305,6 +325,18 @@ export default function ChatEquipo({ asesores = [] }) {
                     {esPropio && <span className="team-chat__self">Tú</span>}
                     {esRemitenteAdministrador && <span className="team-chat__role">Administración</span>}
                     <time dateTime={mensaje.fecha_hora}>{formatearFechaHora(mensaje.fecha_hora)}</time>
+                    {(esAdministrador || esPropio) && (
+                      <button
+                        type="button"
+                        className="team-chat__message-delete"
+                        onClick={() => eliminarMensaje(mensaje)}
+                        disabled={limpiando || Boolean(eliminandoId)}
+                        aria-label={`Eliminar mensaje de ${nombre} para todos`}
+                        title="Eliminar este mensaje para todos"
+                      >
+                        {eliminandoId === String(mensaje.id) ? "…" : "🗑"}
+                      </button>
+                    )}
                   </div>
                   {mensaje.mensaje && <p>{renderizarTextoConEnlaces(mensaje.mensaje)}</p>}
                   {mensaje.adjunto_nombre && (

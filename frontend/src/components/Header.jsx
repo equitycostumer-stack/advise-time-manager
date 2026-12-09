@@ -4,7 +4,7 @@ import { useAuth } from "../context/useAuth";
 import NotificacionesBell from "./NotificacionesBell";
 import api from "../services/api";
 
-export default function Header({ tema = "light", onCambiarTema }) {
+export default function Header({ tema = "light", onCambiarTema, sonidosActivados = true, onCambiarSonido }) {
     const { usuario, logout } = useAuth();
     const [fechaHora, setFechaHora] = useState(new Date());
     const [empresa, setEmpresa] = useState(null);
@@ -42,6 +42,17 @@ export default function Header({ tema = "light", onCambiarTema }) {
                 <span>{fechaHora.toLocaleDateString("es-CO", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}</span>
             </div>
             <div className="header-controls">
+                {typeof onCambiarSonido === "function" && <button
+                    type="button"
+                    className="sound-toggle-button"
+                    onClick={onCambiarSonido}
+                    aria-pressed={sonidosActivados}
+                    aria-label={sonidosActivados ? "Silenciar sonidos de botones" : "Activar sonidos de botones"}
+                    title={sonidosActivados ? "Silenciar sonidos de botones" : "Activar sonidos de botones"}
+                >
+                    <span aria-hidden="true">{sonidosActivados ? "🔊" : "🔇"}</span>
+                    <span>{sonidosActivados ? "Sonido" : "Silenciado"}</span>
+                </button>}
                 {typeof onCambiarTema === "function" && <button
                     type="button"
                     className="theme-toggle-button"

@@ -161,8 +161,20 @@ button:hover:not(:disabled) { transform:translateY(-1px); filter:brightness(1.03
 .logros-eyebrow { display:block; color:#6b849f; font-size:10px; font-weight:800; letter-spacing:1px; }
 .logros-header h3 { margin:4px 0 0; color:#123b6d; font-size:18px; }
 .logros-live { color:#159b62; font-size:10px; font-weight:800; white-space:nowrap; }
-.logros-lista { display:grid; gap:8px; margin-top:14px; }
-.logro-item { min-width:0; display:flex; align-items:center; gap:10px; padding:9px; border-radius:9px; background:#fff; border:1px solid #e2edf5; }
+.logros-filtros { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-top:12px; align-items:end; }
+.logros-filtros label { display:grid; gap:4px; min-width:0; color:#52677f; font-size:10px; font-weight:800; }
+.logros-filtros input, .logros-filtros select { width:100%; min-width:0; min-height:36px; padding:6px 8px; border:1px solid #cedbe8; border-radius:7px; background:#fff; color:#17385f; font:inherit; font-size:11px; }
+.logros-consultar { min-height:36px; padding:7px 9px; border:0; border-radius:7px; background:#0d6efd; color:#fff; font-size:11px; font-weight:800; cursor:pointer; }
+.logros-resumen-filtro { margin:8px 0 0; color:#6b7f95; font-size:10px; line-height:1.4; }
+.logros-error { margin:8px 0 0; color:#a63333; font-size:11px; font-weight:700; }
+.logros-lista { display:grid; gap:8px; max-height:420px; margin-top:10px; padding:1px 3px 1px 1px; overflow-y:auto; }
+.logro-item { position:relative; min-width:0; display:flex; align-items:center; gap:10px; padding:9px; border-radius:9px; background:#fff; border:1px solid #e2edf5; animation:logro-card-entrada .38s cubic-bezier(.2,.7,.25,1) both; }
+@keyframes logro-card-entrada { from { opacity:0; transform:translateY(9px); } to { opacity:1; transform:translateY(0); } }
+.logro-item--destacada { border-color:#e6c454; background:linear-gradient(110deg,#fff9df,#fff); }
+.logro-record-tag { color:#8a6a12; font-size:10px; font-weight:900; }
+.logro-confetti { position:absolute; top:50%; right:22px; width:1px; height:1px; pointer-events:none; z-index:2; }
+.logro-confetti i { position:absolute; display:block; width:5px; height:8px; border-radius:2px; background:var(--confetti-color); animation:logro-confetti-burst .9s ease-out var(--confetti-delay) both; }
+@keyframes logro-confetti-burst { 0% { opacity:0; transform:translate3d(0,0,0) scale(.25) rotate(0); } 18% { opacity:1; } 100% { opacity:0; transform:translate3d(var(--confetti-x),var(--confetti-y),0) scale(.7) rotate(220deg); } }
 .logro-icon { width:28px; height:28px; display:grid; place-items:center; flex:0 0 28px; border-radius:50%; background:#e8f7ee; color:#159b62; font-weight:900; }
 .logro-avatar { position:relative; display:block; width:34px; height:34px; flex:0 0 34px; border-radius:50%; }
 .logro-avatar img { display:block; width:100%; height:100%; border:2px solid #ccead7; border-radius:50%; object-fit:cover; box-shadow:0 0 0 2px rgba(21,155,98,.1); }
@@ -180,11 +192,15 @@ button:hover:not(:disabled) { transform:translateY(-1px); filter:brightness(1.03
 html[data-theme="dark"] .logros-recientes { background:#142235; border-color:#30465d; }
 html[data-theme="dark"] .logros-header h3, html[data-theme="dark"] .logro-copy strong { color:#e5edf7; }
 html[data-theme="dark"] .logro-item { background:#1b2d42; border-color:#30465d; }
+html[data-theme="dark"] .logro-item--destacada { background:linear-gradient(110deg,#342e1d,#1b2d42); border-color:#9c7e27; }
+html[data-theme="dark"] .logros-filtros label, html[data-theme="dark"] .logros-resumen-filtro { color:#b7c6d7; }
+html[data-theme="dark"] .logros-filtros input, html[data-theme="dark"] .logros-filtros select { border-color:#3b5066; background:#101b29; color:#e5edf7; color-scheme:dark; }
+html[data-theme="dark"] .logro-record-tag { color:#ffdc77; }
 html[data-theme="dark"] .logro-avatar img { border-color:#8fdbab; box-shadow:0 0 0 2px rgba(143,219,171,.16); }
 html[data-theme="dark"] .logro-avatar__check { border-color:#1b2d42; }
 html[data-theme="dark"] .logro-copy span, html[data-theme="dark"] .logros-empty { color:#a6b5c6; }
 @media (max-width:700px) { .logros-recientes { padding:14px; } }
-@media (prefers-reduced-motion: reduce) { .logro-star { animation:none; } }
+@media (prefers-reduced-motion: reduce) { .logro-star, .logro-item { animation:none; } .logro-confetti i { display:none; } }
 
 /* Progreso personal de metas */
 .goal-progress-hero { overflow:hidden; padding:18px; border:1px solid #d8e9f5; border-radius:16px; background:linear-gradient(120deg,#f5fbff 0%,#f0fbf5 100%); box-shadow:0 8px 22px rgba(31,91,143,.08); }
@@ -383,7 +399,9 @@ html[data-theme="dark"] .logro-copy span, html[data-theme="dark"] .logros-empty 
 /* Restauración de las mejoras locales previas: tema, estado de jornada y vacíos informativos */
 .theme-toggle-button { min-height:42px; display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:9px 13px; border:1px solid rgba(255,255,255,.58); border-radius:24px; background:rgba(4,35,71,.28); color:#fff; font:inherit; font-size:12px; font-weight:800; cursor:pointer; white-space:nowrap; }
 .theme-toggle-button:hover { background:rgba(4,35,71,.48); }
-.theme-toggle-button:focus-visible, .sidebar-nav button:focus-visible, .dashboard-primary button:focus-visible { outline:3px solid #ffd76a; outline-offset:2px; }
+.sound-toggle-button { min-height:42px; display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:9px 13px; border:1px solid rgba(255,255,255,.58); border-radius:24px; background:rgba(4,35,71,.28); color:#fff; font:inherit; font-size:12px; font-weight:800; cursor:pointer; white-space:nowrap; }
+.sound-toggle-button:hover { background:rgba(4,35,71,.48); }
+.theme-toggle-button:focus-visible, .sound-toggle-button:focus-visible, .sidebar-nav button:focus-visible, .dashboard-primary button:focus-visible { outline:3px solid #ffd76a; outline-offset:2px; }
 .status-pill { display:inline-flex; align-items:center; gap:5px; width:max-content; max-width:100%; margin-top:7px; padding:5px 9px; border-radius:999px; font-size:10px; font-weight:900; line-height:1.2; }
 .status-pill--available { background:#e4f5ea; color:#17653c; }
 .status-pill--working { background:#e6f1ff; color:#1b5a9b; }
@@ -405,7 +423,7 @@ html[data-theme="dark"] .logro-copy span, html[data-theme="dark"] .logros-empty 
 .history-dashboard .empty-state, .history-dashboard .empty-state-copy { white-space:normal; }
 
 @media (max-width:700px) {
-    .theme-toggle-button, .logout-button { min-height:44px; padding:9px 12px; touch-action:manipulation; }
+    .theme-toggle-button, .sound-toggle-button, .logout-button { min-height:44px; padding:9px 12px; touch-action:manipulation; }
     .sidebar-nav button { min-height:44px; touch-action:manipulation; }
     .ventas-chart-scroll, .history-dashboard > div[style*="overflow"] { -webkit-overflow-scrolling:touch; overscroll-behavior-x:contain; }
     .dashboard-primary .grid button { min-height:76px !important; touch-action:manipulation; }
@@ -994,6 +1012,7 @@ html[data-theme="dark"] #root .previous-fortnight-winner__stats span {
     .header-date { align-self:flex-start; }
     .header-controls { width:100%; justify-content:space-between; flex-wrap:wrap; gap:7px; }
     .header-controls .theme-toggle-button { padding:9px 10px; }
+    .header-controls .sound-toggle-button { padding:9px 10px; }
     .header-controls .logout-button { padding:9px 10px; }
 }
 .recognition-fab {

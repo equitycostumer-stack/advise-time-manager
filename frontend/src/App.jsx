@@ -117,6 +117,27 @@ function sonarNotificacionChat(contexto) {
   }
 }
 
+function sonarInteraccionBoton(contexto) {
+  if (!contexto || contexto.state === "closed") return;
+  const reproducir = () => {
+    const ahora = contexto.currentTime;
+    const oscilador = contexto.createOscillator();
+    const volumen = contexto.createGain();
+    oscilador.type = "sine";
+    oscilador.frequency.setValueAtTime(659.25, ahora);
+    oscilador.frequency.exponentialRampToValueAtTime(783.99, ahora + 0.045);
+    volumen.gain.setValueAtTime(0.0001, ahora);
+    volumen.gain.exponentialRampToValueAtTime(0.026, ahora + 0.012);
+    volumen.gain.exponentialRampToValueAtTime(0.0001, ahora + 0.12);
+    oscilador.connect(volumen);
+    volumen.connect(contexto.destination);
+    oscilador.start(ahora);
+    oscilador.stop(ahora + 0.13);
+  };
+  if (contexto.state === "suspended") void contexto.resume().then(reproducir).catch(() => {});
+  else reproducir();
+}
+
 // ======================================================
 // APP
 // ======================================================
@@ -144,6 +165,11 @@ function App() {
   const [reconocimientoQuincenalAnterior, setReconocimientoQuincenalAnterior] = useState({ ganadora: null, cargando: true, error: "", periodoLabel: "", visible: false });
   const [notificacionChat, setNotificacionChat] = useState(null);
   const audioChatRef = useRef(null);
+  const [sonidosBotonesActivos, setSonidosBotonesActivos] = useState(() => {
+    try { return localStorage.getItem("equity-line-button-sounds") !== "off"; }
+    catch { return true; }
+  });
+  const sonidosBotonesActivosRef = useRef(sonidosBotonesActivos);
 
   useEffect(() => {
     const habilitarAudio = () => {
@@ -164,6 +190,23 @@ function App() {
       if (audioChatRef.current?.state !== "closed") void audioChatRef.current?.close().catch(() => {});
     };
   }, []);
+
+  useEffect(() => {
+    const sonarAlPresionar = (evento) => {
+      if (!evento.isTrusted || !sonidosBotonesActivosRef.current) return;
+      const boton = evento.target instanceof Element ? evento.target.closest("button") : null;
+      if (!boton || boton.disabled || boton.dataset.sound === "off") return;
+      sonarInteraccionBoton(audioChatRef.current);
+    };
+    document.addEventListener("click", sonarAlPresionar, true);
+    return () => document.removeEventListener("click", sonarAlPresionar, true);
+  }, []);
+
+  useEffect(() => {
+    sonidosBotonesActivosRef.current = sonidosBotonesActivos;
+    try { localStorage.setItem("equity-line-button-sounds", sonidosBotonesActivos ? "on" : "off"); }
+    catch { /* La preferencia sigue funcionando aunque el navegador bloquee el almacenamiento. */ }
+  }, [sonidosBotonesActivos]);
 
   const cargarReconocimientoQuincenalAnterior = useCallback(async () => {
     if (!usuario) return;
@@ -481,7 +524,12 @@ function App() {
       </aside>
       <main className="app-main">
         <div className="card">
-        <Header tema={tema} onCambiarTema={() => setTema((actual) => actual === "dark" ? "light" : "dark")} />
+        <Header
+          tema={tema}
+          onCambiarTema={() => setTema((actual) => actual === "dark" ? "light" : "dark")}
+          sonidosActivados={sonidosBotonesActivos}
+          onCambiarSonido={() => setSonidosBotonesActivos((actual) => !actual)}
+        />
         {notificacionChat && String(notificacionChat.destinatario_id) === String(usuario?.id) && <div className="app-chat-notification" role="status" aria-live="polite">
           <span className="app-chat-notification__icon" aria-hidden="true">💬</span>
           <div className="app-chat-notification__copy">

@@ -1,0 +1,245 @@
+import { useEffect, useRef, useState } from "react";
+import EliAvatar from "./EliAvatar";
+import { escucharNotificacionesEli } from "../utils/notificarEli";
+
+const MAX_CARACTERES = 500;
+const MAX_MENSAJES = 40;
+const AVISO_LOCAL = "Mensaje de prueba guardado solo en este navegador. La IA aún no está conectada, así que todavía no puedo responder preguntas.";
+const TIPOS_NOTIFICACION = new Set(["aviso", "alerta", "apoyo", "felicitacion", "celebracion", "atenta", "feliz"]);
+
+function leerMensajes(clave) {
+  try {
+    const guardados = JSON.parse(window.localStorage.getItem(clave) || "[]");
+    if (!Array.isArray(guardados)) return [];
+    return guardados
+      .filter((mensaje) => mensaje && ["usuario", "asistente"].includes(mensaje.tipo) && typeof mensaje.texto === "string")
+      .map((mensaje) => ({
+        id: String(mensaje.id || ""),
+        tipo: mensaje.tipo,
+        texto: mensaje.texto.slice(0, MAX_CARACTERES),
+        fecha: String(mensaje.fecha || "")
+      }))
+      .slice(-MAX_MENSAJES);
+  } catch {
+    return [];
+  }
+}
+
+function crearId() {
+  return globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+function formatearHora(valor) {
+  const fecha = new Date(valor);
+  if (Number.isNaN(fecha.getTime())) return "";
+  return new Intl.DateTimeFormat("es-CO", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "America/Bogota"
+  }).format(fecha);
+}
+
+export default function AsistenteFlotante({ usuario }) {
+  const identificador = String(usuario?.id ?? usuario?.usuario ?? "sesion");
+  const claveAlmacenamiento = `equity-line-asistente-v1:${identificador}`;
+  const [abierto, setAbierto] = useState(false);
+  const [borrador, setBorrador] = useState("");
+  const [mensajes, setMensajes] = useState(() => leerMensajes(claveAlmacenamiento));
+  const [avisosEli, setAvisosEli] = useState([]);
+  const listaMensajes = useRef(null);
+  const entradaMensaje = useRef(null);
+  const temporizadoresAvisos = useRef(new Map());
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(claveAlmacenamiento, JSON.stringify(mensajes));
+    } catch {
+      // El chat sigue utilizable mientras la pestaña permanezca abierta.
+    }
+  }, [claveAlmacenamiento, mensajes]);
+
+  useEffect(() => {
+    if (abierto && listaMensajes.current) {
+      listaMensajes.current.scrollTop = listaMensajes.current.scrollHeight;
+    }
+  }, [abierto, mensajes]);
+
+  useEffect(() => {
+    if (!abierto) return undefined;
+    const cerrarConEscape = (evento) => {
+      if (evento.key === "Escape") setAbierto(false);
+    };
+    window.addEventListener("keydown", cerrarConEscape);
+    return () => window.removeEventListener("keydown", cerrarConEscape);
+  }, [abierto]);
+
+  useEffect(() => {
+    const temporizadores = temporizadoresAvisos.current;
+    const recibirAviso = (aviso) => {
+      if (!aviso || typeof aviso.mensaje !== "string" || !aviso.mensaje.trim()) return;
+      const id = String(aviso.id || crearId());
+      const tipo = TIPOS_NOTIFICACION.has(aviso.tipo) ? aviso.tipo : "aviso";
+      const nuevoAviso = {
+        id,
+        tipo,
+        titulo: String(aviso.titulo || "Eli te avisa").slice(0, 90),
+        mensaje: aviso.mensaje.slice(0, 240)
+      };
+
+      setAvisosEli((actuales) => [...actuales, nuevoAviso].slice(-3));
+      const duracion = Math.max(2500, Math.min(Number(aviso.duracion) || 6500, 15000));
+      const temporizador = window.setTimeout(() => cerrarAviso(id), duracion);
+      temporizadoresAvisos.current.set(id, temporizador);
+    };
+
+    const dejarDeEscuchar = escucharNotificacionesEli(recibirAviso);
+    return () => {
+      dejarDeEscuchar();
+      temporizadores.forEach((temporizador) => window.clearTimeout(temporizador));
+      temporizadores.clear();
+    };
+  }, []);
+
+  function cerrarAviso(id) {
+    const temporizador = temporizadoresAvisos.current.get(id);
+    if (temporizador) window.clearTimeout(temporizador);
+    temporizadoresAvisos.current.delete(id);
+    setAvisosEli((actuales) => actuales.filter((aviso) => aviso.id !== id));
+  }
+
+  function enviarMensaje(evento) {
+    evento.preventDefault();
+    const texto = borrador.trim();
+    if (!texto) return;
+
+    const fecha = new Date().toISOString();
+    setMensajes((actuales) => [
+      ...actuales,
+      { id: crearId(), tipo: "usuario", texto, fecha },
+      { id: crearId(), tipo: "asistente", texto: AVISO_LOCAL, fecha }
+    ].slice(-MAX_MENSAJES));
+    setBorrador("");
+    window.requestAnimationFrame(() => entradaMensaje.current?.focus());
+  }
+
+  function limpiarConversacion() {
+    setMensajes([]);
+    setBorrador("");
+    entradaMensaje.current?.focus();
+  }
+
+  const expresionLanzador = avisosEli.at(-1)?.tipo || (abierto ? "atenta" : "feliz");
+
+  return (
+    <div className="equity-chat-widget">
+      {avisosEli.length > 0 && (
+        <div className="equity-eli-notifications" aria-live="polite" aria-relevant="additions text">
+          {avisosEli.map((aviso) => (
+            <article className={`equity-eli-notification equity-eli-notification--${aviso.tipo}`} role="status" key={aviso.id}>
+              <EliAvatar className="equity-eli-notification__avatar" mood={aviso.tipo} />
+              <div className="equity-eli-notification__copy">
+                <small>Eli te informa</small>
+                <strong>{aviso.titulo}</strong>
+                <p>{aviso.mensaje}</p>
+              </div>
+              <button type="button" onClick={() => cerrarAviso(aviso.id)} aria-label="Cerrar aviso de Eli">×</button>
+            </article>
+          ))}
+        </div>
+      )}
+
+      {abierto && (
+        <section id="equity-chat-panel" className="equity-chat-panel" role="dialog" aria-labelledby="equity-chat-title" aria-describedby="equity-chat-disclaimer">
+          <header className="equity-chat-header">
+            <span className="equity-chat-mascot"><EliAvatar mood="atenta" /></span>
+            <div className="equity-chat-header-copy">
+              <strong id="equity-chat-title">Eli <span>•</span> Equity Line</strong>
+              <small>Tu guía digital</small>
+            </div>
+            <span className="equity-chat-status">Sin IA</span>
+            <button
+              type="button"
+              className="equity-chat-icon-button"
+              onClick={limpiarConversacion}
+              disabled={mensajes.length === 0}
+              aria-label="Borrar historial local"
+              title="Borrar historial local"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-.8 12H6.8L6 7m4 3v6m4-6v6" /></svg>
+            </button>
+            <button
+              type="button"
+              className="equity-chat-icon-button"
+              onClick={() => setAbierto(false)}
+              aria-label="Cerrar chat"
+              title="Cerrar chat"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+            </button>
+          </header>
+
+          <div className="equity-chat-disclaimer" id="equity-chat-disclaimer" role="note">
+            <span aria-hidden="true">ⓘ</span>
+            <p>Modo de prueba: no hay IA conectada. Lo que escribas se guarda solo en este navegador; no se envía al equipo ni al servidor.</p>
+          </div>
+
+          <div className="equity-chat-messages" ref={listaMensajes} role="log" aria-live="polite" aria-label="Conversación local con Eli">
+            {mensajes.length === 0 ? (
+              <div className="equity-chat-welcome">
+                <span className="equity-chat-welcome-mascot"><EliAvatar mood="feliz" /></span>
+                <strong>¡Hola{usuario?.usuario ? `, ${usuario.usuario}` : ""}! Soy Eli.</strong>
+                <p>Este chat está listo para probarse. Puedes escribir y enviar mensajes; por ahora la IA todavía no está conectada.</p>
+              </div>
+            ) : mensajes.map((mensaje) => (
+              <article className={`equity-chat-message equity-chat-message--${mensaje.tipo}`} key={mensaje.id}>
+                {mensaje.tipo === "asistente" && <span className="equity-chat-message-avatar"><EliAvatar mood="apoyo" /></span>}
+                <div className="equity-chat-bubble">
+                  {mensaje.tipo === "asistente" && <small>Eli · aviso automático</small>}
+                  <p dir="auto">{mensaje.texto}</p>
+                  <time dateTime={mensaje.fecha}>{formatearHora(mensaje.fecha)}</time>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <form className="equity-chat-compose" onSubmit={enviarMensaje}>
+            <label className="equity-chat-sr-only" htmlFor="equity-chat-input">Escribe un mensaje para probar el chat</label>
+            <textarea
+              ref={entradaMensaje}
+              id="equity-chat-input"
+              value={borrador}
+              onChange={(evento) => setBorrador(evento.target.value.slice(0, MAX_CARACTERES))}
+              onKeyDown={(evento) => {
+                if (evento.key === "Enter" && !evento.shiftKey) {
+                  evento.preventDefault();
+                  evento.currentTarget.form?.requestSubmit();
+                }
+              }}
+              maxLength={MAX_CARACTERES}
+              rows={1}
+              placeholder="Escribe para probar el chat…"
+              aria-describedby="equity-chat-character-count"
+            />
+            <button type="submit" disabled={!borrador.trim()} aria-label="Enviar mensaje de prueba" title="Enviar mensaje de prueba">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 3-7.2 18-3.9-7.9L2 9.2 21 3Z" /><path d="M9.9 13.1 21 3" /></svg>
+            </button>
+            <small className="equity-chat-character-count" id="equity-chat-character-count">{borrador.length}/{MAX_CARACTERES} · Enter para enviar</small>
+          </form>
+        </section>
+      )}
+
+      <button
+        type="button"
+        className={`equity-chat-launcher${abierto ? " is-open" : ""}`}
+        onClick={() => setAbierto((actual) => !actual)}
+        aria-expanded={abierto}
+        aria-controls="equity-chat-panel"
+        aria-label={abierto ? "Cerrar asistente Equity Line" : "Abrir asistente Equity Line"}
+        title={abierto ? "Cerrar asistente" : "Abrir asistente de Equity Line"}
+      >
+        <span className="equity-chat-launcher-mascot"><EliAvatar variant="button" mood={expresionLanzador} /></span>
+        <span className="equity-chat-launcher-label">{abierto ? "Cerrar" : "Habla con Eli"}</span>
+      </button>
+    </div>
+  );
+}

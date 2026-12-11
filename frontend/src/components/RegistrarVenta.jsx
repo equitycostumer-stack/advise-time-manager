@@ -1,5 +1,6 @@
 import { useState } from "react";
 import api from "../services/api";
+import EliAvatar from "./EliAvatar";
 
 function ahoraColombia() {
     const partes = new Intl.DateTimeFormat("en-CA", {
@@ -472,7 +473,8 @@ export default function RegistrarVenta({
                         />
                     ))}
                     <div className="sale-celebration-toast" style={{ position: "absolute", top: "50%", left: "50%", transform: "translate(-50%, -50%)", background: "#ffffff", color: "#212529", border: "3px solid #D4AF37", borderRadius: "16px", padding: "24px 30px", textAlign: "center", boxShadow: "0 12px 35px rgba(0,0,0,.3)", animation: "ventaCelebracionEntrada .3s ease-out" }}>
-                        <div style={{ fontSize: "42px" }}>🎉</div>
+                        <div className="sale-celebration-eli"><EliAvatar mood="celebracion" /><span aria-hidden="true">🎉</span></div>
+                        <small className="sale-celebration-byline">Eli celebra contigo</small>
                         <strong style={{ display: "block", color: "#0d6efd", fontSize: "20px", marginTop: "5px" }}>¡Felicitaciones!</strong>
                         <span style={{ display: "block", marginTop: "6px" }}>{asesorNombre || "Asesor"}</span>
                         <strong className="sale-celebration-amount">Venta de ${Number(detalleCelebracion?.valor || 0).toLocaleString("es-CO", { maximumFractionDigits: 0 })}</strong>

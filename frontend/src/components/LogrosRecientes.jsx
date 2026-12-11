@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import api from "../services/api";
 import { useAuth } from "../context/useAuth";
 import { obtenerFechaHoyBogota } from "../utils/versiculoDelDia";
+import { notificarEli } from "../utils/notificarEli";
 
 const MAX_RESULTADOS_VISIBLES = 20;
 const PIEZAS_CONFETI = [
@@ -71,6 +72,17 @@ export default function LogrosRecientes({ asesores = [] }) {
             setVentasDestacadasIds(idsDestacados);
             if (temporizadorConfetiRef.current) window.clearTimeout(temporizadorConfetiRef.current);
             temporizadorConfetiRef.current = window.setTimeout(() => setVentasDestacadasIds(new Set()), 2400);
+          }
+          if (ventasNuevas.length > 0) {
+            const ventaReciente = ventasNuevas[ventasNuevas.length - 1];
+            const esRecord = idsDestacados.has(String(ventaReciente.id));
+            const nombre = ventaReciente.asesor_nombre || "Una persona del equipo";
+            const valor = Number(ventaReciente.valor || 0).toLocaleString("es-CO");
+            notificarEli({
+              tipo: esRecord ? "felicitacion" : "celebracion",
+              titulo: esRecord ? "¡Nuevo récord en el equipo!" : "¡Nueva venta registrada!",
+              mensaje: `${nombre} registró una venta de $${valor}. ¡Cada avance cuenta!`
+            });
           }
         }
 

@@ -1,19 +1,38 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import api from "../services/api";
 import { useAuth } from "../context/useAuth";
+import EliAvatar from "./EliAvatar";
+import { notificarEli } from "../utils/notificarEli";
 
 export default function NotificacionesBell() {
 
     const { usuario } = useAuth();
     const [notificaciones, setNotificaciones] = useState([]);
     const [abierto, setAbierto] = useState(false);
+    const idsConocidosRef = useRef(null);
 
     const noLeidas = notificaciones.filter((n) => !n.leida).length;
 
     async function cargarNotificaciones() {
         try {
             const { data } = await api.get("/notificaciones");
-            setNotificaciones(Array.isArray(data?.notificaciones) ? data.notificaciones : []);
+            const lista = Array.isArray(data?.notificaciones) ? data.notificaciones : [];
+            const idsConocidos = idsConocidosRef.current;
+            if (idsConocidos) {
+                const nuevas = lista.filter((notificacion) => !notificacion.leida && !idsConocidos.has(String(notificacion.id)));
+                if (nuevas.length > 0) {
+                    const primeraNueva = nuevas[0];
+                    notificarEli({
+                        tipo: "aviso",
+                        titulo: nuevas.length === 1 ? (primeraNueva.titulo || "Nueva notificación") : "Nuevas notificaciones",
+                        mensaje: nuevas.length === 1
+                            ? (primeraNueva.mensaje || "Tienes una notificación nueva.")
+                            : `Tienes ${nuevas.length} notificaciones nuevas. Abre la campana para verlas.`
+                    });
+                }
+            }
+            idsConocidosRef.current = new Set(lista.map((notificacion) => String(notificacion.id)));
+            setNotificaciones(lista);
         } catch (error) {
             console.error("Error cargando notificaciones:", error);
         }
@@ -53,7 +72,7 @@ export default function NotificacionesBell() {
     if (!usuario?.asesor_id) return null;
 
     return (
-        <div style={{ position: "relative", display: "inline-block", marginTop: "15px", marginLeft: "10px" }}>
+        <div className="eli-notificaciones-wrap" style={{ position: "relative", display: "inline-block", marginTop: "15px", marginLeft: "10px" }}>
 
             <button
                 onClick={() => setAbierto(!abierto)}
@@ -94,7 +113,7 @@ export default function NotificacionesBell() {
             </button>
 
             {abierto && (
-                <div
+                <div className="eli-notificaciones-panel"
                     style={{
                         position: "absolute",
                         top: "50px",
@@ -110,8 +129,8 @@ export default function NotificacionesBell() {
                         textAlign: "left"
                     }}
                 >
-                    <div style={{ padding: "10px 14px", borderBottom: "1px solid #eee", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                        <strong style={{ fontSize: "14px" }}>Notificaciones</strong>
+                    <div className="eli-notificaciones-heading" style={{ padding: "10px 14px", borderBottom: "1px solid #eee", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <span className="eli-notificaciones-brand"><EliAvatar mood="aviso" /><span><strong>Eli te informa</strong><small>Notificaciones</small></span></span>
                         {noLeidas > 0 && (
                             <button
                                 onClick={marcarTodasLeidas}
@@ -129,8 +148,9 @@ export default function NotificacionesBell() {
                     )}
 
                     {notificaciones.map((n) => (
-                        <div
+                            <div
                             key={n.id}
+                            className={`eli-notification-row${n.leida ? " is-read" : " is-unread"}`}
                             onClick={() => !n.leida && marcarLeida(n.id)}
                             style={{
                                 padding: "10px 14px",
@@ -139,8 +159,8 @@ export default function NotificacionesBell() {
                                 background: n.leida ? "#fff" : "#eef5ff"
                             }}
                         >
-                            <div style={{ fontWeight: "bold", fontSize: "13px" }}>{n.titulo}</div>
-                            <div style={{ fontSize: "12px", color: "#555" }}>{n.mensaje}</div>
+                            <EliAvatar className="eli-notification-row__avatar" mood={n.leida ? "feliz" : "aviso"} />
+                            <span className="eli-notification-row__copy"><strong>{n.titulo}</strong><span>{n.mensaje}</span></span>
                         </div>
                     ))}
                 </div>

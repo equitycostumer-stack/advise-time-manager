@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import api from "../services/api";
 import { calcularPeriodoQuincenaAnterior, etiquetarPeriodoQuincenal, obtenerEtiquetaMejorAsesor } from "../utils/periodosVentas";
+import EliAvatar from "./EliAvatar";
+import { notificarEli } from "../utils/notificarEli";
 
 function fechaBogota() {
   const partes = new Intl.DateTimeFormat("en-CA", {
@@ -56,7 +58,8 @@ export function FelicitacionToast({ nombre, mensaje, visible, onClose }) {
       background: "linear-gradient(135deg, #0a4f87, #0a8fbd 55%, #b8941f)",
       boxShadow: "0 12px 35px rgba(10,79,135,.35)", animation: "recognition-pop .25s ease-out"
     }}>
-      <div style={{ fontSize: 27, lineHeight: 1 }}>🏆 ✨</div>
+      <div className="felicitacion-toast__hero"><EliAvatar mood="felicitacion" /><span aria-hidden="true">🏆 ✨</span></div>
+      <small className="felicitacion-toast__byline">Eli celebra contigo</small>
       <strong style={{ display: "block", fontSize: 18, marginTop: 7 }}>¡Excelente trabajo, {nombre}!</strong>
       <span style={{ display: "block", marginTop: 4, fontSize: 14 }}>{mensaje}</span>
     </div>
@@ -65,6 +68,7 @@ export function FelicitacionToast({ nombre, mensaje, visible, onClose }) {
 
 export default function ReconocimientoGlobal({ asesores = [] }) {
   const [ganadora, setGanadora] = useState(null);
+  const ultimaFelicitacionRef = useRef("");
   const fotoGanadora = asesores.find((asesor) => Number(asesor.id) === Number(ganadora?.asesor_id))?.foto_data || null;
 
   useEffect(() => {
@@ -75,7 +79,19 @@ export default function ReconocimientoGlobal({ asesores = [] }) {
         const respuesta = await api.get(`/ventas/resumen/asesores/periodo/mejor?fecha_desde=${periodo.inicio}&fecha_hasta=${periodo.fin}`);
         const primera = respuesta.data?.data;
         if (activo) {
-          setGanadora(primera && Number(primera.cantidad_ventas || 0) > 0 ? { ...primera, ...periodo } : null);
+          const reconocimiento = primera && Number(primera.cantidad_ventas || 0) > 0 ? { ...primera, ...periodo } : null;
+          if (reconocimiento) {
+            const clave = `${periodo.inicio}:${periodo.fin}:${reconocimiento.asesor_id}`;
+            if (ultimaFelicitacionRef.current !== clave) {
+              ultimaFelicitacionRef.current = clave;
+              notificarEli({
+                tipo: "felicitacion",
+                titulo: "¡Reconocimiento quincenal!",
+                mensaje: `¡Felicidades, ${reconocimiento.asesor_nombre || "equipo"}! Lideraste la quincena con ${Number(reconocimiento.cantidad_ventas || 0)} ventas.`
+              });
+            }
+          }
+          setGanadora(reconocimiento);
         }
       } catch (error) {
         console.warn("No fue posible cargar el reconocimiento quincenal:", error.message);
@@ -101,6 +117,7 @@ export default function ReconocimientoGlobal({ asesores = [] }) {
       <div className="previous-fortnight-notice__content">
         <strong>🏆 {obtenerEtiquetaMejorAsesor(ganadora.genero)} de la quincena anterior: {ganadora.asesor_nombre}</strong>
         <span className="previous-fortnight-notice__message">Reconocemos su compromiso y sus resultados. ¡Sigamos creciendo como equipo!</span>
+        <span className="previous-fortnight-notice__eli-byline"><EliAvatar mood="felicitacion" /> Eli celebra este logro</span>
         <div className="previous-fortnight-notice__details" aria-label="Resultados de la quincena anterior">
           <span className="previous-fortnight-notice__metric">{ganadora.periodoLabel || formatearPeriodo(ganadora)}</span>
           <span className="previous-fortnight-notice__metric">{Number(ganadora.cantidad_ventas || 0)} ventas</span>

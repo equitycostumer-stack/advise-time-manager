@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useCallback, useRef } from "react";
+import { lazy, Suspense, useEffect, useState, useMemo, useCallback, useRef } from "react";
 import Login from "./pages/Login";
 import LogoScoreAnimado from "./components/LogoScoreAnimado";
 import CambiarPassword from "./components/CambiarPassword";
@@ -32,6 +32,9 @@ import PanelMiDia from "./components/PanelMiDia";
 import { calcularPeriodoQuincenaAnterior, etiquetarPeriodoQuincenal, obtenerFechaActualColombia, obtenerEtiquetaMejorAsesor } from "./utils/periodosVentas";
 import { obtenerFechaHoyBogota } from "./utils/versiculoDelDia";
 import { obtenerMensajeMotivacionalDelDia } from "./utils/mensajeMotivacionalDelDia";
+import EliAvatar from "./components/EliAvatar";
+
+const AsistenteFlotante = lazy(() => import("./components/AsistenteFlotante"));
 
 // ======================================================
 // CONVERSIÓN ÚNICA DE FECHAS MYSQL -> COLOMBIA
@@ -531,9 +534,9 @@ function App() {
           onCambiarSonido={() => setSonidosBotonesActivos((actual) => !actual)}
         />
         {notificacionChat && String(notificacionChat.destinatario_id) === String(usuario?.id) && <div className="app-chat-notification" role="status" aria-live="polite">
-          <span className="app-chat-notification__icon" aria-hidden="true">💬</span>
+          <span className="app-chat-notification__icon" aria-hidden="true"><EliAvatar mood="aviso" /></span>
           <div className="app-chat-notification__copy">
-            <strong>Nuevo mensaje de {asesores.find((item) => String(item.id) === String(notificacionChat.asesor_id))?.nombre || notificacionChat.remitente_nombre || "el equipo"}</strong>
+            <strong>Eli te avisa · nuevo mensaje de {asesores.find((item) => String(item.id) === String(notificacionChat.asesor_id))?.nombre || notificacionChat.remitente_nombre || "el equipo"}</strong>
             <span>{notificacionChat.mensaje || `📎 ${notificacionChat.adjunto_nombre || "Documento adjunto"}`}</span>
           </div>
           <button type="button" className="app-chat-notification__open" onClick={() => { setVista("chat-equipo"); setNotificacionChat(null); }}>Abrir chat</button>
@@ -778,6 +781,9 @@ function App() {
         <span className="recognition-fab__icon" aria-hidden="true">🏆</span>
         <span className="recognition-fab__label">{obtenerEtiquetaMejorAsesor(reconocimientoQuincenalAnterior.ganadora?.genero)}</span>
       </button>}
+      <Suspense fallback={null}>
+        <AsistenteFlotante key={usuario?.id ?? usuario?.usuario ?? "equity-session"} usuario={usuario} />
+      </Suspense>
     </div>
   );
 }

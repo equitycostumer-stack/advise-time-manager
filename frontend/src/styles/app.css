@@ -1089,19 +1089,25 @@ html[data-theme="dark"] #root .recognition-fab:hover:not(:disabled) .recognition
 }
 
 .previous-fortnight-notice {
-    position:sticky;
-    top:0;
-    z-index:30;
+    position:fixed;
+    top:calc(94px + env(safe-area-inset-top,0px));
+    left:50%;
+    z-index:9500;
     display:flex;
     align-items:center;
     gap:12px;
-    margin:0 0 16px;
+    width:min(980px,calc(100vw - 24px));
+    max-height:min(34vh,calc(100dvh - 112px));
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    margin:0;
     padding:10px 16px;
     border:1px solid #e5c45c;
     border-radius:12px;
     background:linear-gradient(90deg,#fff8d9,#fffdf2);
     color:#5c4300;
     box-shadow:0 5px 16px rgba(184,148,31,.12);
+    transform:translateX(-50%);
 }
 .previous-fortnight-notice__content { min-width:0; flex:1; }
 .previous-fortnight-notice__content strong { display:block; }
@@ -1159,7 +1165,7 @@ html[data-theme="dark"] #root .previous-fortnight-notice__avatar {
 }
 
 @media (max-width:520px) {
-    .previous-fortnight-notice { align-items:flex-start; gap:9px; padding:9px 10px !important; }
+    .previous-fortnight-notice { top:calc(82px + env(safe-area-inset-top,0px)); align-items:flex-start; gap:9px; padding:9px 10px !important; }
     .previous-fortnight-notice__avatar { flex-basis:40px; width:40px; height:40px; }
     .previous-fortnight-notice__content strong { font-size:13px; }
     .previous-fortnight-notice__details { gap:5px; margin-top:6px; }

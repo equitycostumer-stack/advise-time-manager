@@ -771,18 +771,14 @@ function App() {
         )}
       </div>
       </main>
-      {reconocimientoQuincenalAnterior.visible && <button
-        type="button"
-        className="recognition-fab"
-        onClick={() => irASeccion("reconocimiento-quincenal-inicio")}
-        aria-label={`Ir al reconocimiento: ${obtenerEtiquetaMejorAsesor(reconocimientoQuincenalAnterior.ganadora?.genero)}`}
-        title={`Ver el reconocimiento: ${obtenerEtiquetaMejorAsesor(reconocimientoQuincenalAnterior.ganadora?.genero)}`}
-      >
-        <span className="recognition-fab__icon" aria-hidden="true">🏆</span>
-        <span className="recognition-fab__label">{obtenerEtiquetaMejorAsesor(reconocimientoQuincenalAnterior.ganadora?.genero)}</span>
-      </button>}
       <Suspense fallback={null}>
-        <AsistenteFlotante key={usuario?.id ?? usuario?.usuario ?? "equity-session"} usuario={usuario} />
+        <AsistenteFlotante
+          key={usuario?.id ?? usuario?.usuario ?? "equity-session"}
+          usuario={usuario}
+          mostrarReconocimiento={reconocimientoQuincenalAnterior.visible}
+          etiquetaReconocimiento={obtenerEtiquetaMejorAsesor(reconocimientoQuincenalAnterior.ganadora?.genero)}
+          onAbrirReconocimiento={() => irASeccion("reconocimiento-quincenal-inicio")}
+        />
       </Suspense>
     </div>
   );

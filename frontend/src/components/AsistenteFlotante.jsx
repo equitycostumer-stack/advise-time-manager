@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import EliAvatar from "./EliAvatar";
 import { escucharNotificacionesEli } from "../utils/notificarEli";
+import "./AsistenteFlotante.css";
 
 const MAX_CARACTERES = 500;
 const MAX_MENSAJES = 40;
@@ -39,7 +40,7 @@ function formatearHora(valor) {
   }).format(fecha);
 }
 
-export default function AsistenteFlotante({ usuario }) {
+export default function AsistenteFlotante({ usuario, mostrarReconocimiento = false, etiquetaReconocimiento = "Mejor asesor/a", onAbrirReconocimiento }) {
   const identificador = String(usuario?.id ?? usuario?.usuario ?? "sesion");
   const claveAlmacenamiento = `equity-line-asistente-v1:${identificador}`;
   const [abierto, setAbierto] = useState(false);
@@ -128,8 +129,6 @@ export default function AsistenteFlotante({ usuario }) {
     entradaMensaje.current?.focus();
   }
 
-  const expresionLanzador = avisosEli.at(-1)?.tipo || (abierto ? "atenta" : "feliz");
-
   return (
     <div className="equity-chat-widget">
       {avisosEli.length > 0 && (
@@ -149,7 +148,7 @@ export default function AsistenteFlotante({ usuario }) {
       )}
 
       {abierto && (
-        <section id="equity-chat-panel" className="equity-chat-panel" role="dialog" aria-labelledby="equity-chat-title" aria-describedby="equity-chat-disclaimer">
+        <section id="equity-chat-panel" className="equity-chat-panel equity-chat-panel--eli" role="dialog" aria-labelledby="equity-chat-title" aria-describedby="equity-chat-disclaimer">
           <header className="equity-chat-header">
             <span className="equity-chat-mascot"><EliAvatar mood="atenta" /></span>
             <div className="equity-chat-header-copy">
@@ -228,18 +227,38 @@ export default function AsistenteFlotante({ usuario }) {
         </section>
       )}
 
-      <button
-        type="button"
-        className={`equity-chat-launcher${abierto ? " is-open" : ""}`}
-        onClick={() => setAbierto((actual) => !actual)}
-        aria-expanded={abierto}
-        aria-controls="equity-chat-panel"
-        aria-label={abierto ? "Cerrar asistente Equity Line" : "Abrir asistente Equity Line"}
-        title={abierto ? "Cerrar asistente" : "Abrir asistente de Equity Line"}
-      >
-        <span className="equity-chat-launcher-mascot"><EliAvatar variant="button" mood={expresionLanzador} /></span>
-        <span className="equity-chat-launcher-label">{abierto ? "Cerrar" : "Habla con Eli"}</span>
-      </button>
+      <div className="equity-chat-launcher-cluster">
+        <button
+          type="button"
+          className={`equity-chat-launcher${abierto ? " is-open" : ""}`}
+          onClick={() => setAbierto((actual) => !actual)}
+          aria-expanded={abierto}
+          aria-controls="equity-chat-panel"
+          aria-label={abierto ? "Cerrar chat de Eli" : "Abrir chat de Eli"}
+          title={abierto ? "Cerrar chat de Eli" : "Abrir chat de Eli"}
+        >
+          <span className="equity-chat-launcher-hologram" aria-hidden="true" />
+          <img
+            className={`equity-chat-launcher-image${abierto ? " is-open" : ""}`}
+            src="/assets/equity_asistente_fullbody_transparent.png"
+            alt=""
+            draggable="false"
+            decoding="async"
+          />
+        </button>
+        {mostrarReconocimiento && (
+          <button
+            type="button"
+            className="equity-chat-recognition-pin"
+            onClick={onAbrirReconocimiento}
+            aria-label={`Ver ${etiquetaReconocimiento} de la quincena anterior`}
+            title={`Ver ${etiquetaReconocimiento} de la quincena anterior`}
+            data-label={etiquetaReconocimiento}
+          >
+            <span aria-hidden="true">🏆</span>
+          </button>
+        )}
+      </div>
     </div>
   );
 }

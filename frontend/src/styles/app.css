@@ -2037,3 +2037,27 @@ html[data-theme="dark"] #root .sale-celebration-toast > strong:not(.sale-celebra
 html[data-theme="dark"] #root .sale-celebration-toast .sale-celebration-amount { color:#9ce0b3; }
 html[data-theme="dark"] #root .sale-celebration-toast .sale-celebration-collection { color:#c7c7c7; }
 html[data-theme="dark"] #root .previous-fortnight-notice__eli-byline { color:#f3d66f; }
+
+/* El acceso al reconocimiento forma parte del mismo elemento flotante de Eli. */
+.equity-chat-launcher-cluster { position:fixed; right:22px; bottom:92px; z-index:9003; display:flex; justify-content:flex-end; }
+.equity-chat-launcher-cluster .equity-chat-launcher { position:relative; right:auto; bottom:auto; z-index:1; }
+.equity-chat-recognition-badge { position:absolute; left:3px; bottom:calc(100% + 8px); z-index:2; display:inline-flex; align-items:center; gap:6px; max-width:calc(100vw - 36px); padding:7px 11px; border:1px solid #a78324; border-radius:999px; background:linear-gradient(135deg,#fff5cf 0%,#e9c84e 100%); color:#4c3907; box-shadow:0 7px 18px rgba(91,67,9,.24),0 0 0 3px rgba(212,175,55,.16); font:inherit; font-size:11px; font-weight:900; line-height:1.1; white-space:nowrap; cursor:pointer; animation:eli-recognition-badge-glow 2.8s ease-in-out infinite; }
+.equity-chat-recognition-badge > span:first-child { font-size:16px; line-height:1; }
+.equity-chat-recognition-badge::after { position:absolute; bottom:-5px; left:18px; width:9px; height:9px; border-right:1px solid #a78324; border-bottom:1px solid #a78324; background:#e9c84e; content:""; transform:rotate(45deg); }
+.equity-chat-recognition-badge:hover:not(:disabled) { transform:translateY(-2px); box-shadow:0 10px 22px rgba(91,67,9,.3),0 0 0 4px rgba(212,175,55,.22); }
+.equity-chat-recognition-badge:focus-visible { outline:3px solid #1684dc; outline-offset:4px; }
+@keyframes eli-recognition-badge-glow { 0%,100% { box-shadow:0 7px 18px rgba(91,67,9,.24),0 0 0 3px rgba(212,175,55,.16); } 50% { box-shadow:0 9px 22px rgba(91,67,9,.3),0 0 0 5px rgba(212,175,55,.25); } }
+.equity-chat-panel--recognition { bottom:190px; height:min(580px,calc(100dvh - 210px)); }
+html[data-theme="dark"] #root .equity-chat-recognition-badge { border-color:#9d812d; background:linear-gradient(135deg,#211c0b,#100f08); color:#ffe28a; box-shadow:0 8px 20px rgba(0,0,0,.7),0 0 0 3px rgba(212,175,55,.14); }
+html[data-theme="dark"] #root .equity-chat-recognition-badge::after { border-color:#9d812d; background:#100f08; }
+@media (max-width:600px) {
+    .equity-chat-launcher-cluster { right:14px; bottom:calc(76px + env(safe-area-inset-bottom,0px)); }
+    .equity-chat-panel--recognition { right:14px; bottom:calc(180px + env(safe-area-inset-bottom,0px)); height:min(560px,calc(100dvh - 205px)); }
+    .equity-chat-recognition-badge { left:1px; padding:6px 9px; font-size:10px; }
+}
+@media (max-height:540px) {
+    .equity-chat-panel--recognition { bottom:calc(160px + env(safe-area-inset-bottom,0px)); height:calc(100dvh - 175px); min-height:210px; }
+}
+@media (prefers-reduced-motion:reduce) {
+    .equity-chat-recognition-badge { animation:none; transition:none; }
+}

@@ -1886,9 +1886,6 @@ html[data-theme="dark"] .app-chat-notification__open { background:#17613a; color
 .equity-chat-icon-button { display:grid; flex:0 0 31px; width:31px; height:31px; place-items:center; padding:0; border:1px solid rgba(255,255,255,.25); border-radius:9px; background:rgba(255,255,255,.1); color:#fff; cursor:pointer; }
 .equity-chat-icon-button:disabled { cursor:not-allowed; opacity:.42; }
 .equity-chat-icon-button svg, .equity-chat-compose button svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
-.equity-chat-disclaimer { display:flex; align-items:flex-start; gap:8px; margin:10px 11px 0; padding:9px 10px; border:1px solid #ead99c; border-radius:11px; background:#fff9e7; color:#624d14; }
-.equity-chat-disclaimer > span { flex:0 0 auto; color:#93721a; font-size:16px; line-height:1; }
-.equity-chat-disclaimer p { margin:0; color:inherit; font-size:10px; line-height:1.45; }
 .equity-chat-messages { display:flex; min-height:0; flex-direction:column; gap:11px; overflow-y:auto; overscroll-behavior:contain; padding:14px 12px; background:linear-gradient(180deg,#f5f9fc,#edf4f8); }
 .equity-chat-welcome { display:flex; max-width:88%; flex-direction:column; align-items:flex-start; gap:7px; margin:auto; padding:18px; border:1px solid #dae7ef; border-radius:18px 18px 18px 5px; background:#fff; box-shadow:0 5px 16px rgba(25,66,103,.07); }
 .equity-chat-welcome-mascot { display:block; width:54px; height:54px; overflow:hidden; border-radius:50%; background:#e8f5fb; }
@@ -1918,7 +1915,6 @@ html[data-theme="dark"] #root .equity-chat-header { border-bottom-color:#252525;
 html[data-theme="dark"] #root .equity-chat-header-copy strong { color:#f5f5f5; }
 html[data-theme="dark"] #root .equity-chat-header-copy small { color:#c7c7c7; }
 html[data-theme="dark"] #root .equity-chat-messages { background:#000; }
-html[data-theme="dark"] #root .equity-chat-disclaimer { border-color:#5b4d21; background:#080808; color:#e9d88f; }
 html[data-theme="dark"] #root .equity-chat-welcome { border-color:#303030; background:#090909; box-shadow:none; }
 html[data-theme="dark"] #root .equity-chat-welcome strong { color:#f5f5f5; }
 html[data-theme="dark"] #root .equity-chat-welcome p { color:#c7c7c7; }
@@ -1940,7 +1936,6 @@ html[data-theme="dark"] #root .equity-chat-character-count { color:#b7b7b7; }
     .equity-chat-header-copy strong { font-size:12px; }
     .equity-chat-status { padding:4px 6px; font-size:8px; }
     .equity-chat-icon-button { flex-basis:29px; width:29px; height:29px; }
-    .equity-chat-disclaimer { margin:8px 8px 0; padding:8px; }
     .equity-chat-messages { padding:11px 9px; }
     .equity-chat-compose { padding-right:9px; padding-left:9px; }
 }

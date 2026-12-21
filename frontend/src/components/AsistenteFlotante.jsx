@@ -182,7 +182,7 @@ export default function AsistenteFlotante({ usuario, mostrarReconocimiento = fal
       )}
 
       {abierto && (
-        <section id="equity-chat-panel" className="equity-chat-panel equity-chat-panel--eli" role="dialog" aria-labelledby="equity-chat-title" aria-describedby="equity-chat-disclaimer">
+        <section id="equity-chat-panel" className="equity-chat-panel equity-chat-panel--eli" role="dialog" aria-labelledby="equity-chat-title">
           <header className="equity-chat-header">
             <span className="equity-chat-mascot"><EliAvatar mood="atenta" /></span>
             <div className="equity-chat-header-copy">
@@ -212,11 +212,6 @@ export default function AsistenteFlotante({ usuario, mostrarReconocimiento = fal
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
             </button>
           </header>
-
-          <div className="equity-chat-disclaimer" id="equity-chat-disclaimer" role="note">
-            <span aria-hidden="true">ⓘ</span>
-            <p>Prueba gratuita con límite diario. Tus mensajes se envían a Cloudflare Workers AI para responder; no incluyas datos personales de clientes ni información sensible. Verifica la información importante antes de usarla.</p>
-          </div>
 
           <div className="equity-chat-messages" ref={listaMensajes} role="log" aria-live="polite" aria-label="Conversación local con Eli">
             {mensajes.length === 0 ? (

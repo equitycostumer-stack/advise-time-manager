@@ -1,6 +1,6 @@
 const { prepararMensajes, extraerRespuesta } = require("../services/eliAiService");
 
-const MODELO = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+const MODELO = "@cf/google/gemma-4-26b-a4b-it";
 const MAX_SOLICITUDES_DIARIAS = 10;
 const MAX_SOLICITUDES_POR_MINUTO_USUARIO = 3;
 const VENTANA_MINUTOS_MS = 60 * 1000;
@@ -85,15 +85,21 @@ async function chat(req, res) {
         );
 
         const datos = await respuestaProveedor.json().catch(() => null);
+        const codigosError = Array.isArray(datos?.errors)
+            ? datos.errors.map((error) => Number(error?.code)).filter(Number.isFinite).slice(0, 3)
+            : [];
         if (!respuestaProveedor.ok || datos?.success === false) {
             if (respuestaProveedor.status === 401 || respuestaProveedor.status === 403) {
-                console.warn("Cloudflare Workers AI rechazó la autenticación (", respuestaProveedor.status, ").");
+                console.warn("Cloudflare Workers AI rechazó la autenticación:", respuestaProveedor.status, "códigos:", codigosError);
                 return res.status(503).json({ ok: false, mensaje: "Eli no pudo conectarse con el proveedor. Inténtalo más tarde." });
             }
             if ([402, 429].includes(respuestaProveedor.status)) {
                 return res.status(429).json({ ok: false, mensaje: "La cuota gratuita de IA está agotada por hoy. Prueba de nuevo mañana." });
             }
-            console.warn("Cloudflare Workers AI respondió con estado", respuestaProveedor.status);
+            console.warn("Cloudflare Workers AI respondió con estado", respuestaProveedor.status, "códigos:", codigosError);
+            if (respuestaProveedor.status === 404) {
+                return res.status(503).json({ ok: false, mensaje: "Eli no encontró el modelo de IA disponible. Inténtalo de nuevo en unos minutos." });
+            }
             return res.status(502).json({ ok: false, mensaje: "No fue posible generar una respuesta. Inténtalo nuevamente." });
         }
 

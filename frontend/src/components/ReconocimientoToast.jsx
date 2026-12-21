@@ -105,7 +105,7 @@ export default function ReconocimientoGlobal({ asesores = [] }) {
   if (!ganadora) return null;
 
   return (
-    <div className="previous-fortnight-notice" aria-label={`Reconocimiento de la quincena anterior para ${ganadora.asesor_nombre}`}>
+    <div className="previous-fortnight-notice previous-fortnight-notice--inline" aria-label={`Reconocimiento de la quincena anterior para ${ganadora.asesor_nombre}`}>
       <span className="previous-fortnight-notice__avatar" aria-hidden="true">
         {fotoGanadora ? <img src={fotoGanadora} alt="" /> : (
           <svg viewBox="0 0 24 24" focusable="false">

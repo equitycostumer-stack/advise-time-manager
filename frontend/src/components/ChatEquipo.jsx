@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import api from "../services/api";
 import { useAuth } from "../context/useAuth";
+import ReconocimientoGlobal from "./ReconocimientoToast";
 
 const MAX_CARACTERES = 1000;
 const MAX_TAMANO_ADJUNTO = 5 * 1024 * 1024;
@@ -448,6 +449,7 @@ export default function ChatEquipo({ asesores = [] }) {
           </div>
         </form>
       </div>
+      <ReconocimientoGlobal asesores={asesores} />
     </section>
   );
 }

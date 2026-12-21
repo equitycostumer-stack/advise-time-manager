@@ -1,0 +1,112 @@
+const { prepararMensajes, extraerRespuesta } = require("../services/eliAiService");
+
+const MODELO = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+const MAX_SOLICITUDES_DIARIAS = 10;
+const MAX_SOLICITUDES_POR_MINUTO_USUARIO = 3;
+const VENTANA_MINUTOS_MS = 60 * 1000;
+
+let usoDiario = { fecha: "", cantidad: 0 };
+const solicitudesPorUsuario = new Map();
+
+function estado(req, res) {
+    const configurada = Boolean(process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN);
+    return res.status(200).json({
+        ok: true,
+        data: {
+            configurada,
+            proveedor: "Cloudflare Workers AI"
+        }
+    });
+}
+
+function reservarSolicitud(usuarioId, ahora = Date.now()) {
+    const fechaUtc = new Date(ahora).toISOString().slice(0, 10);
+    if (usoDiario.fecha !== fechaUtc) usoDiario = { fecha: fechaUtc, cantidad: 0 };
+
+    const solicitudesRecientes = (solicitudesPorUsuario.get(usuarioId) || [])
+        .filter((marcaTiempo) => ahora - marcaTiempo < VENTANA_MINUTOS_MS);
+    if (solicitudesRecientes.length >= MAX_SOLICITUDES_POR_MINUTO_USUARIO) {
+        solicitudesPorUsuario.set(usuarioId, solicitudesRecientes);
+        return { ok: false, motivo: "minuto" };
+    }
+    if (usoDiario.cantidad >= MAX_SOLICITUDES_DIARIAS) {
+        solicitudesPorUsuario.set(usuarioId, solicitudesRecientes);
+        return { ok: false, motivo: "dia" };
+    }
+
+    usoDiario.cantidad += 1;
+    solicitudesRecientes.push(ahora);
+    solicitudesPorUsuario.set(usuarioId, solicitudesRecientes);
+    return { ok: true };
+}
+
+async function chat(req, res) {
+    const accountId = String(process.env.CLOUDFLARE_ACCOUNT_ID || "").trim();
+    const apiToken = String(process.env.CLOUDFLARE_API_TOKEN || "").trim();
+    if (!accountId || !apiToken) {
+        return res.status(503).json({ ok: false, mensaje: "La conexión de prueba gratuita de Eli todavía no está configurada." });
+    }
+
+    const usuarioId = String(req.usuario?.id || "").trim();
+    if (!usuarioId) {
+        return res.status(401).json({ ok: false, mensaje: "Inicia sesión nuevamente para hablar con Eli." });
+    }
+
+    const conversacion = prepararMensajes(req.body?.messages);
+    if (conversacion.error) {
+        return res.status(400).json({ ok: false, mensaje: conversacion.error });
+    }
+
+    const reserva = reservarSolicitud(usuarioId);
+    if (!reserva.ok) {
+        const mensaje = reserva.motivo === "dia"
+            ? "Eli alcanzó el límite gratuito de prueba de hoy. Podrás volver a usarla mañana."
+            : "Espera un momento antes de enviar otra pregunta a Eli.";
+        return res.status(429).json({ ok: false, mensaje });
+    }
+
+    try {
+        const respuestaProveedor = await fetch(
+            `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${MODELO}`,
+            {
+                method: "POST",
+                headers: {
+                    Authorization: `Bearer ${apiToken}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    messages: conversacion.mensajes,
+                    max_tokens: 160,
+                    temperature: 0.35,
+                    stream: false
+                }),
+                signal: AbortSignal.timeout(25000)
+            }
+        );
+
+        const datos = await respuestaProveedor.json().catch(() => null);
+        if (!respuestaProveedor.ok || datos?.success === false) {
+            if (respuestaProveedor.status === 401 || respuestaProveedor.status === 403) {
+                console.warn("Cloudflare Workers AI rechazó la autenticación (", respuestaProveedor.status, ").");
+                return res.status(503).json({ ok: false, mensaje: "Eli no pudo conectarse con el proveedor. Inténtalo más tarde." });
+            }
+            if ([402, 429].includes(respuestaProveedor.status)) {
+                return res.status(429).json({ ok: false, mensaje: "La cuota gratuita de IA está agotada por hoy. Prueba de nuevo mañana." });
+            }
+            console.warn("Cloudflare Workers AI respondió con estado", respuestaProveedor.status);
+            return res.status(502).json({ ok: false, mensaje: "No fue posible generar una respuesta. Inténtalo nuevamente." });
+        }
+
+        const respuesta = extraerRespuesta(datos);
+        if (!respuesta) {
+            return res.status(502).json({ ok: false, mensaje: "Eli no recibió una respuesta utilizable. Inténtalo nuevamente." });
+        }
+
+        return res.status(200).json({ ok: true, data: { respuesta } });
+    } catch (error) {
+        console.warn("Fallo de conexión con Cloudflare Workers AI:", error.name || "Error");
+        return res.status(502).json({ ok: false, mensaje: "No fue posible conectar con Eli. Comprueba tu conexión e inténtalo nuevamente." });
+    }
+}
+
+module.exports = { estado, chat };

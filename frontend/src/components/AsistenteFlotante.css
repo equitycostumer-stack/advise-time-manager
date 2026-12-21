@@ -80,6 +80,12 @@ html[data-theme="dark"] #root .equity-chat-widget .equity-chat-recognition-pin::
   .equity-chat-widget { --eli-figure-width:min(126px,19vh,44vw); --eli-figure-height:min(190px,28vh,65vw); }
   .equity-chat-widget .equity-chat-panel--eli { height:min(420px,calc(100dvh - var(--eli-figure-bottom) - var(--eli-figure-height) - 30px)); min-height:180px; }
 }
+.equity-chat-widget .equity-chat-status--ready { color:#a9ffd0; }
+.equity-chat-widget .equity-chat-thinking { display:flex; align-items:center; align-self:flex-start; gap:8px; margin:8px 0; color:#365a73; font-size:12px; }
+.equity-chat-widget .equity-chat-thinking .eli-avatar { width:28px; height:28px; }
+.equity-chat-widget .equity-chat-error { margin:8px 12px; padding:9px 11px; border:1px solid #d99372; border-radius:10px; background:#fff3ed; color:#713c25; font-size:12px; line-height:1.45; }
+html[data-theme="dark"] #root .equity-chat-widget .equity-chat-thinking { color:#c0dce8; }
+html[data-theme="dark"] #root .equity-chat-widget .equity-chat-error { border-color:#a35f42; background:#301c15; color:#ffd4bf; }
 @media (prefers-reduced-motion:reduce) {
   .equity-chat-widget .equity-chat-launcher, .equity-chat-widget .equity-chat-launcher-image,
   .equity-chat-widget .equity-chat-launcher-hologram, .equity-chat-widget .equity-chat-recognition-pin,

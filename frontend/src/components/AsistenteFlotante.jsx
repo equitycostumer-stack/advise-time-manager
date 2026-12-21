@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import api from "../services/api";
 import EliAvatar from "./EliAvatar";
 import { escucharNotificacionesEli } from "../utils/notificarEli";
 import "./AsistenteFlotante.css";
 
-const MAX_CARACTERES = 500;
+const MAX_CARACTERES_ENTRADA = 500;
+const MAX_CARACTERES_GUARDADO = 1200;
 const MAX_MENSAJES = 40;
-const AVISO_LOCAL = "Mensaje de prueba guardado solo en este navegador. La IA aún no está conectada, así que todavía no puedo responder preguntas.";
 const TIPOS_NOTIFICACION = new Set(["aviso", "alerta", "apoyo", "felicitacion", "celebracion", "atenta", "feliz"]);
 
 function leerMensajes(clave) {
@@ -17,7 +18,7 @@ function leerMensajes(clave) {
       .map((mensaje) => ({
         id: String(mensaje.id || ""),
         tipo: mensaje.tipo,
-        texto: mensaje.texto.slice(0, MAX_CARACTERES),
+        texto: mensaje.texto.slice(0, MAX_CARACTERES_GUARDADO),
         fecha: String(mensaje.fecha || "")
       }))
       .slice(-MAX_MENSAJES);
@@ -46,6 +47,9 @@ export default function AsistenteFlotante({ usuario, mostrarReconocimiento = fal
   const [abierto, setAbierto] = useState(false);
   const [borrador, setBorrador] = useState("");
   const [mensajes, setMensajes] = useState(() => leerMensajes(claveAlmacenamiento));
+  const [estadoIA, setEstadoIA] = useState("cargando");
+  const [cargandoIA, setCargandoIA] = useState(false);
+  const [errorIA, setErrorIA] = useState("");
   const [avisosEli, setAvisosEli] = useState([]);
   const listaMensajes = useRef(null);
   const entradaMensaje = useRef(null);
@@ -60,10 +64,22 @@ export default function AsistenteFlotante({ usuario, mostrarReconocimiento = fal
   }, [claveAlmacenamiento, mensajes]);
 
   useEffect(() => {
+    let vigente = true;
+    api.get("/eli/status")
+      .then((respuesta) => {
+        if (vigente) setEstadoIA(respuesta.data?.data?.configurada ? "lista" : "pendiente");
+      })
+      .catch(() => {
+        if (vigente) setEstadoIA("error");
+      });
+    return () => { vigente = false; };
+  }, []);
+
+  useEffect(() => {
     if (abierto && listaMensajes.current) {
       listaMensajes.current.scrollTop = listaMensajes.current.scrollHeight;
     }
-  }, [abierto, mensajes]);
+  }, [abierto, mensajes, cargandoIA]);
 
   useEffect(() => {
     if (!abierto) return undefined;
@@ -108,19 +124,37 @@ export default function AsistenteFlotante({ usuario, mostrarReconocimiento = fal
     setAvisosEli((actuales) => actuales.filter((aviso) => aviso.id !== id));
   }
 
-  function enviarMensaje(evento) {
+  async function enviarMensaje(evento) {
     evento.preventDefault();
     const texto = borrador.trim();
-    if (!texto) return;
+    if (!texto || cargandoIA || estadoIA !== "lista") return;
 
     const fecha = new Date().toISOString();
-    setMensajes((actuales) => [
-      ...actuales,
-      { id: crearId(), tipo: "usuario", texto, fecha },
-      { id: crearId(), tipo: "asistente", texto: AVISO_LOCAL, fecha }
-    ].slice(-MAX_MENSAJES));
+    const historial = mensajes
+      .filter((mensaje) => mensaje.tipo === "usuario" || (mensaje.tipo === "asistente" && !mensaje.texto.startsWith("Mensaje de prueba guardado solo en este navegador.")))
+      .slice(-7)
+      .map((mensaje) => ({ role: mensaje.tipo === "usuario" ? "user" : "assistant", content: mensaje.texto }));
+    const mensajeUsuario = { id: crearId(), tipo: "usuario", texto, fecha };
+    setMensajes((actuales) => [...actuales, mensajeUsuario].slice(-MAX_MENSAJES));
     setBorrador("");
-    window.requestAnimationFrame(() => entradaMensaje.current?.focus());
+    setErrorIA("");
+    setCargandoIA(true);
+    try {
+      const respuesta = await api.post("/eli/chat", {
+        messages: [...historial, { role: "user", content: texto }]
+      });
+      const textoRespuesta = String(respuesta.data?.data?.respuesta || "").trim();
+      if (!textoRespuesta) throw new Error("Eli no recibió una respuesta válida.");
+      setMensajes((actuales) => [
+        ...actuales,
+        { id: crearId(), tipo: "asistente", texto: textoRespuesta.slice(0, MAX_CARACTERES_GUARDADO), fecha: new Date().toISOString() }
+      ].slice(-MAX_MENSAJES));
+    } catch (error) {
+      setErrorIA(error.response?.data?.mensaje || error.message || "No fue posible conectar con Eli. Inténtalo nuevamente.");
+    } finally {
+      setCargandoIA(false);
+      window.requestAnimationFrame(() => entradaMensaje.current?.focus());
+    }
   }
 
   function limpiarConversacion() {
@@ -155,12 +189,14 @@ export default function AsistenteFlotante({ usuario, mostrarReconocimiento = fal
               <strong id="equity-chat-title">Eli <span>•</span> Equity Line</strong>
               <small>Tu guía digital</small>
             </div>
-            <span className="equity-chat-status">Sin IA</span>
+            <span className={`equity-chat-status${estadoIA === "lista" ? " equity-chat-status--ready" : ""}`}>
+              {estadoIA === "lista" ? "IA gratuita" : estadoIA === "cargando" ? "Conectando…" : "Sin conexión"}
+            </span>
             <button
               type="button"
               className="equity-chat-icon-button"
               onClick={limpiarConversacion}
-              disabled={mensajes.length === 0}
+              disabled={mensajes.length === 0 || cargandoIA}
               aria-label="Borrar historial local"
               title="Borrar historial local"
             >
@@ -179,7 +215,7 @@ export default function AsistenteFlotante({ usuario, mostrarReconocimiento = fal
 
           <div className="equity-chat-disclaimer" id="equity-chat-disclaimer" role="note">
             <span aria-hidden="true">ⓘ</span>
-            <p>Modo de prueba: no hay IA conectada. Lo que escribas se guarda solo en este navegador; no se envía al equipo ni al servidor.</p>
+            <p>Prueba gratuita con límite diario. Tus mensajes se envían a Cloudflare Workers AI para responder; no incluyas datos personales de clientes ni información sensible. Verifica la información importante antes de usarla.</p>
           </div>
 
           <div className="equity-chat-messages" ref={listaMensajes} role="log" aria-live="polite" aria-label="Conversación local con Eli">
@@ -187,42 +223,45 @@ export default function AsistenteFlotante({ usuario, mostrarReconocimiento = fal
               <div className="equity-chat-welcome">
                 <span className="equity-chat-welcome-mascot"><EliAvatar mood="feliz" /></span>
                 <strong>¡Hola{usuario?.usuario ? `, ${usuario.usuario}` : ""}! Soy Eli.</strong>
-                <p>Este chat está listo para probarse. Puedes escribir y enviar mensajes; por ahora la IA todavía no está conectada.</p>
+                <p>{estadoIA === "lista" ? "Pregúntame sobre educación crediticia, disputas responsables o formas de apoyar al equipo." : "La conexión gratuita de Eli se está preparando. Vuelve a intentarlo en un momento."}</p>
               </div>
             ) : mensajes.map((mensaje) => (
               <article className={`equity-chat-message equity-chat-message--${mensaje.tipo}`} key={mensaje.id}>
                 {mensaje.tipo === "asistente" && <span className="equity-chat-message-avatar"><EliAvatar mood="apoyo" /></span>}
                 <div className="equity-chat-bubble">
-                  {mensaje.tipo === "asistente" && <small>Eli · aviso automático</small>}
+                  {mensaje.tipo === "asistente" && <small>Eli · Equity Line</small>}
                   <p dir="auto">{mensaje.texto}</p>
                   <time dateTime={mensaje.fecha}>{formatearHora(mensaje.fecha)}</time>
                 </div>
               </article>
             ))}
+            {cargandoIA && <div className="equity-chat-thinking" role="status"><EliAvatar mood="atenta" /><span>Eli está preparando una respuesta…</span></div>}
           </div>
+          {errorIA && <div className="equity-chat-error" role="alert">{errorIA}</div>}
 
           <form className="equity-chat-compose" onSubmit={enviarMensaje}>
-            <label className="equity-chat-sr-only" htmlFor="equity-chat-input">Escribe un mensaje para probar el chat</label>
+            <label className="equity-chat-sr-only" htmlFor="equity-chat-input">Escribe una pregunta para Eli</label>
             <textarea
               ref={entradaMensaje}
               id="equity-chat-input"
               value={borrador}
-              onChange={(evento) => setBorrador(evento.target.value.slice(0, MAX_CARACTERES))}
+              onChange={(evento) => setBorrador(evento.target.value.slice(0, MAX_CARACTERES_ENTRADA))}
               onKeyDown={(evento) => {
                 if (evento.key === "Enter" && !evento.shiftKey) {
                   evento.preventDefault();
                   evento.currentTarget.form?.requestSubmit();
                 }
               }}
-              maxLength={MAX_CARACTERES}
+              maxLength={MAX_CARACTERES_ENTRADA}
               rows={1}
-              placeholder="Escribe para probar el chat…"
+              placeholder={estadoIA === "lista" ? "Escribe tu pregunta para Eli…" : "La conexión se está preparando…"}
+              disabled={estadoIA !== "lista" || cargandoIA}
               aria-describedby="equity-chat-character-count"
             />
-            <button type="submit" disabled={!borrador.trim()} aria-label="Enviar mensaje de prueba" title="Enviar mensaje de prueba">
+            <button type="submit" disabled={!borrador.trim() || cargandoIA || estadoIA !== "lista"} aria-label="Enviar mensaje a Eli" title="Enviar mensaje a Eli">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 3-7.2 18-3.9-7.9L2 9.2 21 3Z" /><path d="M9.9 13.1 21 3" /></svg>
             </button>
-            <small className="equity-chat-character-count" id="equity-chat-character-count">{borrador.length}/{MAX_CARACTERES} · Enter para enviar</small>
+            <small className="equity-chat-character-count" id="equity-chat-character-count">{borrador.length}/{MAX_CARACTERES_ENTRADA} · Enter para enviar</small>
           </form>
         </section>
       )}

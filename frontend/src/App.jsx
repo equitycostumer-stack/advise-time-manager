@@ -24,7 +24,6 @@ import AuditoriaAdministrativa from "./components/AuditoriaAdministrativa";
 import ValidarVentas from "./components/ValidarVentas";
 import RegistrosDiarios from "./components/RegistrosDiarios";
 import ChatEquipo from "./components/ChatEquipo";
-import ReconocimientoGlobal from "./components/ReconocimientoToast";
 import LogrosRecientes from "./components/LogrosRecientes";
 import ReconocimientoQuincenal from "./components/ReconocimientoQuincenal";
 import Usuarios from "./pages/Usuarios";
@@ -542,7 +541,6 @@ function App() {
           <button type="button" className="app-chat-notification__open" onClick={() => { setVista("chat-equipo"); setNotificacionChat(null); }}>Abrir chat</button>
           <button type="button" className="app-chat-notification__close" onClick={() => setNotificacionChat(null)} aria-label="Cerrar aviso">×</button>
         </div>}
-        <ReconocimientoGlobal asesores={asesores} />
 
         <div className="app-mobile-nav" style={{ display: "flex", gap: "10px", marginBottom: "15px" }}>
           <button

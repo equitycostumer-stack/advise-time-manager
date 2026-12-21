@@ -45,8 +45,11 @@ function prepararMensajes(mensajes) {
 }
 
 function extraerRespuesta(respuestaProveedor) {
-    const contenido = respuestaProveedor?.result?.response
-        ?? respuestaProveedor?.choices?.[0]?.message?.content;
+    const contenido = [
+        respuestaProveedor?.result?.response,
+        respuestaProveedor?.result?.choices?.[0]?.message?.content,
+        respuestaProveedor?.choices?.[0]?.message?.content
+    ].find((valor) => typeof valor === "string" && valor.trim());
 
     if (typeof contenido !== "string") return "";
     return limitarCaracteres(contenido.trim(), 6000);

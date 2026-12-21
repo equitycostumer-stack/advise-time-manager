@@ -37,6 +37,7 @@ describe("eliAiService", () => {
 
     test("extrae respuestas de Workers AI y del formato compatible con OpenAI", () => {
         expect(extraerRespuesta({ result: { response: "Hola" } })).toBe("Hola");
+        expect(extraerRespuesta({ result: { choices: [{ message: { content: "Hola Gemma" } }] } })).toBe("Hola Gemma");
         expect(extraerRespuesta({ choices: [{ message: { content: "Hola" } }] })).toBe("Hola");
         expect(extraerRespuesta({ result: {} })).toBe("");
     });

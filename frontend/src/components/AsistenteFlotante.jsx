@@ -64,6 +64,14 @@ export default function AsistenteFlotante({ usuario, mostrarReconocimiento = fal
   }, [claveAlmacenamiento, mensajes]);
 
   useEffect(() => {
+    const campo = entradaMensaje.current;
+    if (!campo) return;
+    campo.style.height = "auto";
+    campo.style.height = `${Math.min(campo.scrollHeight, 88)}px`;
+    campo.style.overflowY = campo.scrollHeight > 88 ? "auto" : "hidden";
+  }, [abierto, borrador]);
+
+  useEffect(() => {
     let vigente = true;
     api.get("/eli/status")
       .then((respuesta) => {

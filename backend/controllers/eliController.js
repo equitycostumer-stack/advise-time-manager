@@ -17,6 +17,7 @@ function describirEstructuraRespuesta(datos) {
     const elecciones = resultado?.choices ?? datos?.choices;
     const primeraEleccion = Array.isArray(elecciones) ? elecciones[0] : undefined;
     const mensaje = primeraEleccion?.message;
+    const uso = resultado?.usage ?? datos?.usage ?? {};
     return {
         raiz: describirNodo(datos),
         result: describirNodo(resultado),
@@ -24,7 +25,17 @@ function describirEstructuraRespuesta(datos) {
         choices: describirNodo(elecciones),
         primeraEleccion: describirNodo(primeraEleccion),
         message: describirNodo(mensaje),
-        content: describirNodo(mensaje?.content)
+        content: describirNodo(mensaje?.content),
+        finishReason: primeraEleccion?.finish_reason ?? null,
+        contentLength: typeof mensaje?.content === "string" ? mensaje.content.length : null,
+        reasoningContentLength: typeof mensaje?.reasoning_content === "string" ? mensaje.reasoning_content.length : null,
+        usage: {
+            promptTokens: Number.isFinite(uso.prompt_tokens) ? uso.prompt_tokens : null,
+            completionTokens: Number.isFinite(uso.completion_tokens) ? uso.completion_tokens : null,
+            reasoningTokens: Number.isFinite(uso.completion_tokens_details?.reasoning_tokens)
+                ? uso.completion_tokens_details.reasoning_tokens
+                : null
+        }
     };
 }
 
@@ -99,7 +110,8 @@ async function chat(req, res) {
                 },
                 body: JSON.stringify({
                     messages: conversacion.mensajes,
-                    max_tokens: 160,
+                    max_completion_tokens: 512,
+                    chat_template_kwargs: { enable_thinking: false },
                     temperature: 0.35,
                     stream: false
                 }),

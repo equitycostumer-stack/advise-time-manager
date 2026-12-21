@@ -41,4 +41,24 @@ describe("eliAiService", () => {
         expect(extraerRespuesta({ choices: [{ message: { content: "Hola" } }] })).toBe("Hola");
         expect(extraerRespuesta({ result: {} })).toBe("");
     });
+
+    test("extrae texto de bloques anidados de respuesta del proveedor", () => {
+        expect(extraerRespuesta({
+            result: {
+                response: {
+                    content: [
+                        { type: "text", text: "Hola" },
+                        { type: "text", text: "Eli" }
+                    ]
+                }
+            }
+        })).toBe("Hola\nEli");
+        expect(extraerRespuesta({
+            result: { output: [{ content: [{ text: "Respuesta lista" }] }] }
+        })).toBe("Respuesta lista");
+    });
+
+    test("no trata texto de metadatos arbitrarios como respuesta de Eli", () => {
+        expect(extraerRespuesta({ result: { metadata: { text: "dato interno" } } })).toBe("");
+    });
 });

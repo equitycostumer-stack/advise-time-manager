@@ -5,6 +5,29 @@ const MAX_SOLICITUDES_DIARIAS = 10;
 const MAX_SOLICITUDES_POR_MINUTO_USUARIO = 3;
 const VENTANA_MINUTOS_MS = 60 * 1000;
 
+function describirNodo(valor) {
+    if (valor === null) return { tipo: "null" };
+    if (Array.isArray(valor)) return { tipo: "array", longitud: valor.length };
+    if (typeof valor === "object") return { tipo: "objeto", claves: Object.keys(valor).slice(0, 12) };
+    return { tipo: typeof valor };
+}
+
+function describirEstructuraRespuesta(datos) {
+    const resultado = datos?.result;
+    const elecciones = resultado?.choices ?? datos?.choices;
+    const primeraEleccion = Array.isArray(elecciones) ? elecciones[0] : undefined;
+    const mensaje = primeraEleccion?.message;
+    return {
+        raiz: describirNodo(datos),
+        result: describirNodo(resultado),
+        response: describirNodo(resultado?.response),
+        choices: describirNodo(elecciones),
+        primeraEleccion: describirNodo(primeraEleccion),
+        message: describirNodo(mensaje),
+        content: describirNodo(mensaje?.content)
+    };
+}
+
 let usoDiario = { fecha: "", cantidad: 0 };
 const solicitudesPorUsuario = new Map();
 
@@ -105,6 +128,12 @@ async function chat(req, res) {
 
         const respuesta = extraerRespuesta(datos);
         if (!respuesta) {
+            console.warn(
+                "Cloudflare Workers AI respondió sin texto extraíble:",
+                respuestaProveedor.status,
+                "estructura:",
+                JSON.stringify(describirEstructuraRespuesta(datos))
+            );
             return res.status(502).json({ ok: false, mensaje: "Eli no recibió una respuesta utilizable. Inténtalo nuevamente." });
         }
 

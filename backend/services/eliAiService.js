@@ -44,15 +44,34 @@ function prepararMensajes(mensajes) {
     };
 }
 
-function extraerRespuesta(respuestaProveedor) {
-    const contenido = [
-        respuestaProveedor?.result?.response,
-        respuestaProveedor?.result?.choices?.[0]?.message?.content,
-        respuestaProveedor?.choices?.[0]?.message?.content
-    ].find((valor) => typeof valor === "string" && valor.trim());
+const CAMPOS_CONTENIDO = ["response", "output_text", "generated_text", "text", "content", "message", "answer", "choices", "output"];
 
-    if (typeof contenido !== "string") return "";
-    return limitarCaracteres(contenido.trim(), 6000);
+function extraerContenido(valor, profundidad = 0) {
+    if (typeof valor === "string") return valor.trim();
+    if (!valor || typeof valor !== "object" || profundidad >= 6) return "";
+
+    if (Array.isArray(valor)) {
+        return valor
+            .map((parte) => extraerContenido(parte, profundidad + 1))
+            .filter(Boolean)
+            .join("\n")
+            .trim();
+    }
+
+    for (const campo of CAMPOS_CONTENIDO) {
+        const contenido = extraerContenido(valor[campo], profundidad + 1);
+        if (contenido) return contenido;
+    }
+    return "";
+}
+
+function extraerRespuesta(respuestaProveedor) {
+    const contenido = extraerContenido(respuestaProveedor?.result)
+        || extraerContenido(respuestaProveedor?.choices)
+        || extraerContenido(respuestaProveedor?.response)
+        || extraerContenido(respuestaProveedor?.output_text);
+
+    return limitarCaracteres(contenido, 6000);
 }
 
 module.exports = {
